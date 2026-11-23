@@ -3,16 +3,19 @@
   <section class="xestion-citas">
     <h4>🗓️ Xestión de citas</h4>
 
+    <!-- Sin selección no hay nada que consultar, salvo que se pidan todas las citas. -->
     <p
-      v-if="!pacienteStore.dnipac && !doctorStore.idDoctor"
+      v-if="!pacienteStore.dnipac && !doctorStore.idDoctor && !editando"
       class="citas-aviso"
     >
-      Selecciona un paciente o un doctor en su pestaña para consultar sus citas.
+      Selecciona un paciente o un doctor en su pestaña para consultar sus citas, o marca
+      "Listar todas" para ver las citas de todo el sistema.
     </p>
 
-    <template v-else>
+    <!-- El formulario solo aparece cuando hay una seleccion con la que crear o editar. -->
+    <template v-if="pacienteStore.dnipac || doctorStore.idDoctor || editando">
       <p
-        v-if="!pacienteStore.dnipac || !doctorStore.idDoctor"
+        v-if="(!pacienteStore.dnipac || !doctorStore.idDoctor) && !editando"
         class="citas-aviso"
       >
         Puedes consultar las citas con una selección. Para crear o editar una cita,
@@ -42,20 +45,20 @@
             <select
               id="paciente-cita"
               class="centrado"
-              :value="pacienteStore.dnipac || ''"
+              :value="pacienteCita"
               disabled
             >
               <option
-                v-if="!pacienteStore.dnipac"
+                v-if="!pacienteCita"
                 value=""
               >
                 Selecciona un paciente en su pestaña
               </option>
               <option
                 v-else
-                :value="pacienteStore.dnipac"
+                :value="pacienteCita"
               >
-                {{ pacienteStore.nomepac }} {{ pacienteStore.apelpac }} — {{ pacienteStore.dnipac }}
+                {{ nombrePaciente(pacienteCita) }} — {{ pacienteCita }}
               </option>
             </select>
           </div>
@@ -64,20 +67,20 @@
             <label for="doctor-cita">Doctor:</label>
             <select
               id="doctor-cita"
-              :value="doctorStore.idDoctor || ''"
+              :value="doctorCita"
               disabled
             >
               <option
-                v-if="!doctorStore.idDoctor"
+                v-if="!doctorCita"
                 value=""
               >
                 Selecciona un doctor en su pestaña
               </option>
               <option
                 v-else
-                :value="doctorStore.idDoctor"
+                :value="doctorCita"
               >
-                {{ doctorStore.nomedoc }} {{ doctorStore.apeldoc }} — {{ doctorStore.espedoc }}
+                {{ nombreDoctor(doctorCita) }} — {{ especialidadDoctor(doctorCita) }}
               </option>
             </select>
           </div>
@@ -124,6 +127,20 @@
             </select>
           </div>
 
+          <div class="citas-campo">
+            <label for="precio-cita">Precio (€):</label>
+            <input
+              id="precio-cita"
+              v-model.number="cita.tarifa"
+              class="centrado"
+              type="number"
+              min="0"
+              step="0.01"
+              placeholder="0.00"
+              required
+            >
+          </div>
+
           <div class="citas-campo citas-campo-motivo">
             <label for="motivo-cita">Motivo de la cita:</label>
             <input
@@ -136,14 +153,25 @@
             >
           </div>
 
-          <div class="citas-campo citas-campo-observaciones">
-            <label for="observaciones-cita">Observaciones adicionales:</label>
+          <div class="citas-campo citas-campo-ancho">
+            <label for="diagnostico-cita">Diagnóstico:</label>
             <textarea
-              id="observaciones-cita"
-              v-model.trim="cita.observacions"
+              id="diagnostico-cita"
+              v-model.trim="cita.diagnostico"
               rows="3"
               maxlength="1000"
-              placeholder="Información opcional"
+              placeholder="Diagnóstico de la consulta"
+            />
+          </div>
+
+          <div class="citas-campo citas-campo-ancho">
+            <label for="tratamiento-cita">Tratamiento:</label>
+            <textarea
+              id="tratamiento-cita"
+              v-model.trim="cita.tratamento"
+              rows="3"
+              maxlength="1000"
+              placeholder="Tratamiento indicado al paciente"
             />
           </div>
         </div>
@@ -183,116 +211,155 @@
           </button>
         </div>
       </form>
-
-      <div class="citas-cabecera-lista">
-        <h4>📋 Listado de citas</h4>
-        <button
-          class="citas-boton-informe"
-          type="button"
-          title="Exportar"
-          aria-label="Exportar"
-          :disabled="cargando || citas.length === 0"
-          @click="exportarCitas"
-        >
-          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
-            <path d="M6 14h12v7H6zM18 12h.01" />
-          </svg>
-        </button>
-        <!-- Actualiza las citas del paciente seleccionado y el catalogo de doctores. -->
-        <button
-          class="citas-boton-informe citas-boton-actualizar"
-          type="button"
-          title="Actualizar"
-          aria-label="Actualizar"
-          :disabled="cargando"
-          :class="{ 'animate-spin': cargando }"
-          @click="cargarDatos"
-        >
-          <svg
-            aria-hidden="true"
-            class="h-5 w-5"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <path d="M20 7v5h-5" />
-            <path d="M4 17v-5h5" />
-            <path d="M5.6 9a7 7 0 0 1 11.6-2L20 12M4 12l2.8 5a7 7 0 0 0 11.6-2" />
-          </svg>
-        </button>
-      </div>
-
-      <!-- Estados alternativos de la lista: carga, tabla con datos o mensaje vacio. -->
-      <p
-        v-if="cargando"
-        class="citas-mensaje-lista"
-      >
-        Cargando citas...
-      </p>
-      <div
-        v-else-if="citas.length"
-        class="citas-tabla-wrapper"
-      >
-        <table>
-          <thead>
-            <tr>
-              <th>Fecha y hora</th>
-              <th>Paciente</th>
-              <th>Doctor</th>
-              <th>Motivo</th>
-              <th>Estado</th>
-              <th>Observaciones</th>
-              <th>Acciones</th>
-            </tr>
-          </thead>
-          <tbody>
-            <!-- citas procede de la API; las funciones del script convierten relaciones y estados. -->
-            <tr 
-              v-for="item in citas" 
-              :key="item._id"
-            >
-              <td>{{ item.fecha }} · {{ item.hora }}</td>
-              <td>{{ nombrePaciente(item.pacienteDNI) }}</td>
-              <td>{{ nombreDoctor(item.doctorId) }}</td>
-              <td>{{ item.motivo }}</td>
-              <td>{{ etiquetaEstado(item.estado) }}</td>
-              <td>{{ item.observacions || "—" }}</td>
-              <td class="citas-celda-acciones">
-                <!-- Los eventos reciben la cita de esta fila y llaman a las funciones del script. -->
-                <button
-                  class="citas-boton-accion"
-                  type="button"
-                  title="Editar"
-                  aria-label="Editar"
-                  @click="editarCita(item)"
-                >
-                  ✏️
-                </button>
-                <button
-                  class="citas-boton-accion"
-                  type="button"
-                  title="Eliminar"
-                  aria-label="Eliminar"
-                  @click="eliminarCita(item)"
-                >
-                  🗑️
-                </button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <p
-        v-else
-        class="citas-mensaje-lista"
-      >
-        No hay citas cargadas.
-      </p>
     </template>
+
+    <div class="citas-cabecera-lista">
+      <h4>📋 Listado de citas<span v-if="listarTodas"> (todas)</span></h4>
+      <!-- Cambia entre las citas filtradas por paciente/doctor y todas las del sistema. -->
+      <label
+        class="citas-filtro-todas"
+        for="listar-todas"
+      >
+        <input
+          id="listar-todas"
+          v-model="listarTodas"
+          type="checkbox"
+        >
+        Listar todas
+      </label>
+      <button
+        class="citas-boton-informe"
+        type="button"
+        title="Exportar"
+        aria-label="Exportar"
+        :disabled="cargando || citas.length === 0"
+        @click="exportarCitas"
+      >
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+          <path d="M6 14h12v7H6zM18 12h.01" />
+        </svg>
+      </button>
+      <!-- Actualiza las citas del paciente seleccionado y el catalogo de doctores. -->
+      <button
+        class="citas-boton-informe citas-boton-actualizar"
+        type="button"
+        title="Actualizar"
+        aria-label="Actualizar"
+        :disabled="cargando"
+        :class="{ 'animate-spin': cargando }"
+        @click="cargarDatos"
+      >
+        <svg
+          aria-hidden="true"
+          class="h-5 w-5"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M20 7v5h-5" />
+          <path d="M4 17v-5h5" />
+          <path d="M5.6 9a7 7 0 0 1 11.6-2L20 12M4 12l2.8 5a7 7 0 0 0 11.6-2" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Estados alternativos de la lista: carga, tabla con datos o mensaje vacio. -->
+    <p
+      v-if="cargando"
+      class="citas-mensaje-lista"
+    >
+      Cargando citas...
+    </p>
+    <div
+      v-else-if="citas.length"
+      class="citas-tabla-wrapper"
+    >
+      <table>
+        <thead>
+          <tr>
+            <th>Fecha y hora</th>
+            <th>Paciente</th>
+            <th>Doctor</th>
+            <th>Motivo</th>
+            <th>Diagnóstico</th>
+            <th>Tratamiento</th>
+            <th>Precio</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          <!-- citas procede de la API; las funciones del script convierten relaciones y estados. -->
+          <tr
+            v-for="item in citas"
+            :key="item._id"
+          >
+            <td>{{ formatearFecha(item.fecha) }} · {{ item.hora }}</td>
+            <td>{{ nombrePaciente(item.pacienteDNI) }}</td>
+            <td>{{ nombreDoctor(item.doctorId) }}</td>
+            <td>{{ item.motivo }}</td>
+            <td :title="item.diagnostico || ''">
+              {{ item.diagnostico || "—" }}
+            </td>
+            <td :title="item.tratamento || ''">
+              {{ item.tratamento || "—" }}
+            </td>
+            <td>{{ formatearPrecio(item.tarifa) }}</td>
+            <td>{{ etiquetaEstado(item.estado) }}</td>
+            <td class="citas-celda-acciones">
+              <!-- Los eventos reciben la cita de esta fila y llaman a las funciones del script. -->
+              <button
+                class="citas-boton-accion"
+                type="button"
+                title="Editar"
+                aria-label="Editar"
+                @click="editarCita(item)"
+              >
+                ✏️
+              </button>
+              <button
+                class="citas-boton-accion"
+                type="button"
+                title="Eliminar"
+                aria-label="Eliminar"
+                @click="eliminarCita(item)"
+              >
+                🗑️
+              </button>
+
+              <button
+                class="citas-boton-accion"
+                type="button"
+                title="Generar Ticket"
+                aria-label="Generar Ticket"
+                :disabled="cargando || citas.length === 0"
+                @click="generarTicket(item)"
+              >
+                📅
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p
+      v-else
+      class="citas-mensaje-lista"
+    >
+      No hay citas cargadas.
+    </p>
   </section>
 </template>
 
@@ -305,8 +372,8 @@ import { useDoctorStore } from "../store/doctorStore.js";
 // Operaciones de escritura/lectura de citas y catalogos relacionados.
 import { deleteCita, getCitas, saveCita, updateCita } from "../api/citas.js"
 import { getDoctores } from "../api/doctores.js"
-import { getPacientes } from "../api/pacientes.js"
-import { generarPDF } from "../utils/pdf.js"
+import { getPacienteByDni, getPacientes } from "../api/pacientes.js"
+import { generarPDF, generarTicketCita } from "../utils/pdf.js"
 import {
   alertaConfirmacion,
   alertaError,
@@ -325,7 +392,9 @@ const citaVacia = () => ({
   fecha: "",
   hora: "",
   motivo: "",
-  observacions: "",
+  diagnostico: "",
+  tratamento: "",
+  tarifa: 0,
   estado: "pendente"
 })
 
@@ -338,43 +407,64 @@ const cita = reactive(citaVacia())
 const editando = ref(false)
 const cargando = ref(false)
 const guardando = ref(false)
+// Al activarse se piden todas las citas en lugar de las del paciente o doctor elegidos.
+const listarTodas = ref(false)
+
+// Referencias que se guardaran: en un alta las del store, en una edicion las de la propia cita.
+const pacienteCita = computed(() =>
+  editando.value ? String(cita.pacienteDNI ?? "") : String(pacienteStore.dnipac ?? "")
+)
+
+const doctorCita = computed(() =>
+  editando.value ? String(cita.doctorId ?? "") : String(doctorStore.idDoctor ?? "")
+)
 
 // Habilita el envio solo cuando los campos necesarios tienen contenido util.
 const formularioValido = computed(() =>
   Boolean(
     cita.fecha &&
     cita.hora &&
-    pacienteStore.dnipac &&
-    doctorStore.idDoctor &&
+    pacienteCita.value &&
+    doctorCita.value &&
     cita.motivo.trim() &&
-    cita.estado
+    cita.estado &&
+    cita.tarifa !== "" &&
+    cita.tarifa !== null &&
+    Number.isFinite(Number(cita.tarifa)) &&
+    Number(cita.tarifa) >= 0
   )
 )
 
-// Al abrir la pantalla basta con que haya un paciente o un doctor seleccionado.
+// Al abrir la pantalla basta con que haya un paciente, un doctor o el listado completo.
 onMounted(async () => {
-  if (pacienteStore.dnipac || doctorStore.idDoctor) {
+  if (pacienteStore.dnipac || doctorStore.idDoctor || listarTodas.value) {
     await cargarDatos()
   }
 })
 
-// Si cambia cualquiera de las selecciones, se descarta el formulario y la lista anterior.
+// Al cambiar de paciente o de doctor se descarta el formulario y la lista anterior.
 watch(() => [pacienteStore.dnipac, doctorStore.idDoctor], async ([dniPaciente, idDoctor]) => {
   citas.value = []
   pacientes.value = []
   doctores.value = []
   limpiarFormulario()
 
-  if (dniPaciente || idDoctor) {
+  if (dniPaciente || idDoctor || listarTodas.value) {
     await cargarDatos()
   }
+})
+
+// Marcar o desmarcar "Listar todas" solo recarga el listado; no toca lo escrito en el formulario.
+watch(listarTodas, async () => {
+  await cargarDatos()
 })
 
 // Refresca citas y catalogos, filtrando por cada seleccion que exista en Pinia.
 async function cargarDatos() {
   const dniPaciente = pacienteStore.dnipac
   const idDoctor = doctorStore.idDoctor
-  if (!dniPaciente && !idDoctor) {
+  const todas = listarTodas.value
+  if (!dniPaciente && !idDoctor && !todas) {
     citas.value = []
     pacientes.value = []
     doctores.value = []
@@ -387,24 +477,28 @@ async function cargarDatos() {
     // Los catalogos permiten mostrar el nombre de la otra persona aunque solo
     // se haya seleccionado paciente o doctor en su pestaña.
     const [listaCitas, listaPacientes, listaDoctores] = await Promise.all([
-      getCitas({ pacienteDNI: dniPaciente, doctorId: idDoctor }),
+      // Sin filtros el backend devuelve todas las citas del sistema.
+      getCitas(todas ? {} : { pacienteDNI: dniPaciente, doctorId: idDoctor }),
       getPacientes(),
       getDoctores()
     ])
 
-    // Ignora una respuesta tardia si entretanto cambio cualquiera de las selecciones.
+    // Ignora una respuesta tardia si entretanto cambio la seleccion o el filtro.
     if (
       String(pacienteStore.dnipac) !== String(dniPaciente) ||
-      String(doctorStore.idDoctor) !== String(idDoctor)
+      String(doctorStore.idDoctor) !== String(idDoctor) ||
+      listarTodas.value !== todas
     ) {
       return
     }
 
     // Verifica tambien en el cliente los filtros, por si el backend activo aun no se reinicio.
-    citas.value = listaCitas.filter((item) =>
-      (!dniPaciente || normalizarDNI(item.pacienteDNI) === normalizarDNI(dniPaciente)) &&
-      (!idDoctor || idRelacionado(item.doctorId) === String(idDoctor))
-    )
+    citas.value = todas
+      ? listaCitas
+      : listaCitas.filter((item) =>
+        (!dniPaciente || normalizarDNI(item.pacienteDNI) === normalizarDNI(dniPaciente)) &&
+        (!idDoctor || idRelacionado(item.doctorId) === String(idDoctor))
+      )
     pacientes.value = listaPacientes
     doctores.value = listaDoctores
   } catch (error) {
@@ -425,6 +519,9 @@ async function exportarCitas() {
   )
   const filtros = []
 
+  if (listarTodas.value) {
+    filtros.push("Todas las citas")
+  }
   if (pacienteStore.dnipac) {
     const nombre = paciente
       ? `${paciente.nomepac} ${paciente.apelpac}`
@@ -442,40 +539,88 @@ async function exportarCitas() {
     await generarPDF({
       titulo: "Informe de citas",
       descripcion: filtros.join(" | "),
-      cabeceras: ["Fecha", "Hora", "Paciente", "Doctor", "Motivo", "Estado"],
+      cabeceras: [
+        "Fecha",
+        "Hora",
+        "Paciente",
+        "Doctor",
+        "Motivo",
+        "Diagnóstico",
+        "Tratamiento",
+        "Precio",
+        "Estado",
+      ],
       filas: citas.value.map((item) => [
-        item.fecha ?? "",
+        formatearFecha(item.fecha),
         item.hora ?? "",
         nombrePaciente(item.pacienteDNI),
         nombreDoctor(item.doctorId),
         item.motivo ?? "",
+        item.diagnostico ?? "",
+        item.tratamento ?? "",
+        formatearPrecio(item.tarifa),
         etiquetaEstado(item.estado),
       ]),
       nombreArchivo: "informe_citas.pdf",
       orientacion: "landscape",
+      diseno: "citas",
     })
   } catch (error) {
     alertaError(mensajeError(error, "No se pudo generar el informe de citas."))
   }
 }
 
+async function generarTicket(item) {
+  const paciente = pacientes.value.find(
+    (registro) => normalizarDNI(registro.dnipac) === normalizarDNI(item.pacienteDNI)
+  )
+  const doctor = doctores.value.find(
+    (registro) => String(registro._id) === idRelacionado(item.doctorId)
+  )
+
+  try {
+    if (!paciente || !doctor) {
+      throw new Error("No se encontraron los datos del paciente o del doctor de esta cita.")
+    }
+
+    await generarTicketCita({
+      codigoCita: item._id,
+      nombrePaciente: `${paciente.nomepac} ${paciente.apelpac}`,
+      apellidosDoctor: doctor.apeldoc,
+      nombreDoctor: doctor.nomedoc,
+      especialidad: doctor.espedoc,
+      dia: item.fecha,
+      hora: item.hora,
+      motivo: item.motivo,
+      estado: etiquetaEstado(item.estado),
+      precio: item.tarifa,
+      nombreArchivo: `ticket-cita-${item._id}`,
+    })
+  } catch (error) {
+    alertaError(mensajeError(error, "No se pudo generar el ticket."))
+  }
+}
+
 // Para crear o editar el backend exige ambos identificadores, aunque el listado
 // pueda consultarse filtrando solo por una de las dos selecciones.
 async function guardarCita() {
-  if (!pacienteStore.dnipac || !doctorStore.idDoctor || !formularioValido.value) {
+  if (!formularioValido.value) {
     return
   }
 
   guardando.value = true
 
-  // Solo envia campos aceptados por el modelo y normaliza texto libre con trim().
+  // En una edicion se conservan el paciente y el doctor de la propia cita, aunque en las
+  // pestañas haya otra seleccion (es el caso de editar desde "Listar todas").
   const datosCita = {
-    pacienteDNI: pacienteStore.dnipac,
-    doctorId: doctorStore.idDoctor,
+    pacienteDNI: pacienteCita.value,
+    doctorId: doctorCita.value,
     fecha: cita.fecha,
     hora: cita.hora,
     motivo: cita.motivo.trim(),
-    observacions: cita.observacions.trim(),
+    diagnostico: String(cita.diagnostico ?? "").trim(),
+    tratamento: String(cita.tratamento ?? "").trim(),
+    tarifa: Math.round((Number(cita.tarifa) || 0) * 100) / 100,
     estado: cita.estado
   }
 
@@ -507,7 +652,9 @@ function editarCita(item) {
     ...item,
     pacienteDNI: String(item.pacienteDNI ?? ""),
     doctorId: idRelacionado(item.doctorId),
-    observacions: item.observacions ?? "",
+    diagnostico: item.diagnostico ?? "",
+    tratamento: item.tratamento ?? "",
+    tarifa: Number(item.tarifa ?? 0),
     estado: item.estado ?? "pendente"
   })
   editando.value = true
@@ -517,7 +664,7 @@ function editarCita(item) {
 async function eliminarCita(item) {
   // confirmacion indica si el usuario acepta borrar el registro seleccionado.
   const confirmacion = await alertaConfirmacion(
-    `¿Eliminar la cita del ${item.fecha} a las ${item.hora}?`,
+    `¿Eliminar la cita del ${formatearFecha(item.fecha)} a las ${item.hora}?`,
     "Eliminar cita"
   )
   if (!confirmacion.isConfirmed) {
@@ -583,6 +730,13 @@ function nombreDoctor(doctorId) {
     : "Doctor no disponible"
 }
 
+// Especialidad del doctor de la cita, buscando en el catalogo ya cargado.
+function especialidadDoctor(doctorId) {
+  const id = idRelacionado(doctorId)
+  const doctor = doctores.value.find((item) => item._id === id)
+  return doctor?.espedoc || "Especialidad no disponible"
+}
+
 // Devuelve siempre un string tanto si Mongoose entrega una referencia poblada como un ID.
 function idRelacionado(relacion) {
   return String(relacion?._id ?? relacion ?? "")
@@ -598,6 +752,23 @@ function etiquetaEstado(estado) {
     cancelada: "Cancelada"
   }
   return etiquetas[estado] ?? estado
+}
+
+// Muestra AAAA-MM-DD como DD/MM/AAAA sin depender de la zona horaria del navegador.
+function formatearFecha(fecha) {
+  const texto = String(fecha ?? "").slice(0, 10)
+  const [ano, mes, dia] = texto.split("-")
+
+  if (!ano || !mes || !dia) {
+    return texto
+  }
+
+  return `${dia}/${mes}/${ano}`
+}
+
+// Presenta el importe con dos decimales y el simbolo del euro.
+function formatearPrecio(precio) {
+  return `${Number(precio ?? 0).toFixed(2)} €`
 }
 
 // Extrae el mensaje del backend desde Axios o devuelve el texto alternativo.

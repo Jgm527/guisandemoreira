@@ -30,6 +30,11 @@ router.post("/", async (req, res) => {
             });
         }
 
+        const doctorExistente = await Doctor.findOne({ movildoc: datosDoctor.movildoc }).select("_id");
+        if (doctorExistente) {
+            return res.status(409).json({ mensaje: "Ya existe un doctor con ese móvil" });
+        }
+
         // Instancia del modelo: Mongoose comprueba los campos obligatorios al guardar.
         const doctor = new Doctor(datosDoctor)
 
@@ -79,13 +84,21 @@ router.put("/:id", async (req, res) => {
                     mensaje: "El móvil debe empezar por 6 o 7 y tener 9 dígitos"
                 });
             }
+
+            const doctorExistente = await Doctor.findOne({
+                movildoc: datosDoctor.movildoc,
+                _id: { $ne: req.params.id }
+            }).select("_id");
+            if (doctorExistente) {
+                return res.status(409).json({ mensaje: "Ya existe un doctor con ese móvil" });
+            }
         }
 
         // Documento actualizado por _id; runValidators aplica las reglas del esquema.
         const doctor = await Doctor.findByIdAndUpdate(
             req.params.id,
             datosDoctor,
-            { new: true, runValidators: true }
+            { returnDocument: "after", runValidators: true }
         );
 
         if (!doctor) {

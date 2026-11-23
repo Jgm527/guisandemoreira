@@ -28,10 +28,22 @@ const CitaSchema = new mongoose.Schema(
         hora: { type: String, required: true },
         // Motivo de la consulta; el formulario lo limita a 250 caracteres.
         motivo: { type: String, required: true },
-        // Observaciones opcionales: si no llegan, se guarda cadena vacia en lugar de null.
-        observacions: {
+
+        // Diagnostico de la consulta (texto libre opcional).
+        diagnostico: {
             type: String,
             default: ""
+        },
+        // Tratamiento indicado al paciente (texto libre opcional).
+        tratamento: {
+            type: String,
+            default: ""
+        },
+        // Importe de la consulta en euros; Number permite sumarlo en informes.
+        tarifa: {
+            type: Number,
+            default: 0,
+            min: 0
         },
         // Estado del ciclo de la cita: pendente, confirmada, realizada o cancelada.
         estado: {

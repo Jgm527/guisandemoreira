@@ -13,7 +13,9 @@ const camposCita = [
     "fecha",
     "hora",
     "motivo",
-    "observacions",
+    "diagnostico",
+    "tratamento",
+    "tarifa",
     "estado"
 ]
 
@@ -42,6 +44,36 @@ async function validarRelaciones(datos) {
     }
 
     return ""
+}
+
+// Convierte el precio a numero, lo redondea a dos decimales y rechaza importes invalidos.
+//Revisar luego .tarifa o precio
+
+function validarPrecio(datos) {
+    // Sin precio en el cuerpo (por ejemplo en una edicion parcial) no hay nada que validar.
+    if (datos.tarifa === undefined) {
+        return ""
+    }
+
+    const precio = Number(datos.tarifa)
+
+    if (!Number.isFinite(precio) || precio < 0) {
+        return "El precio debe ser un número mayor o igual que cero"
+    }
+
+    datos.tarifa = Math.round(precio * 100) / 100
+    return ""
+}
+
+// Agrupa las comprobaciones previas a guardar para que POST y PUT compartan las mismas reglas.
+async function validarDatos(datos) {
+    const errorRelacion = await validarRelaciones(datos)
+
+    if (errorRelacion) {
+        return errorRelacion
+    }
+
+    return validarPrecio(datos)
 }
 
 // GET /api/citas: filtra por DNI de paciente y doctor, y ordena cronologicamente.
@@ -74,11 +106,11 @@ router.post("/", async (req, res) => {
     try {
         // Normaliza los campos antes de validar referencias o crear el documento.
         const datos = datosPermitidos(req.body)
-        // Mensaje vacio indica que ambas referencias apuntan a registros existentes.
-        const errorRelacion = await validarRelaciones(datos)
+        // Mensaje vacio indica que los datos son validos y las relaciones existen.
+        const errorDatos = await validarDatos(datos)
 
-        if (errorRelacion) {
-            return res.status(400).json({ mensaje: errorRelacion })
+        if (errorDatos) {
+            return res.status(400).json({ mensaje: errorDatos })
         }
 
         // Documento que Mongoose valida y persiste antes de devolverlo en la respuesta.
@@ -99,18 +131,18 @@ router.put("/:id", async (req, res) => {
     try {
         // Conserva solamente las propiedades de cita admitidas por la lista blanca.
         const datos = datosPermitidos(req.body)
-        // Impide que la edicion asigne referencias a registros inexistentes.
-        const errorRelacion = await validarRelaciones(datos)
+        // Impide que la edicion asigne referencias inexistentes o precios invalidos.
+        const errorDatos = await validarDatos(datos)
 
-        if (errorRelacion) {
-            return res.status(400).json({ mensaje: errorRelacion })
+        if (errorDatos) {
+            return res.status(400).json({ mensaje: errorDatos })
         }
 
         // Retorna la version actualizada y vuelve a comprobar las reglas del esquema.
         const cita = await Cita.findByIdAndUpdate(
             req.params.id,
             datos,
-            { new: true, runValidators: true }
+            { returnDocument: "after", runValidators: true }
         )
 
         if (!cita) {

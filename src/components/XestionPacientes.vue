@@ -110,8 +110,20 @@
             type="tel"
             pattern="[67][0-9]{8}"
             required
-            @blur="sanitizarMobil"
+            :aria-invalid="movilInvalido || movilDuplicado || Boolean(errorMovil)"
+            :class="{ incorrecto: movilInvalido || movilDuplicado || Boolean(errorMovil) }"
+            @input="sanitizarMobil"
+            @blur="comprobarMovilDuplicado"
           />
+          <small v-if="movilInvalido" class="erro-mail">
+            Introduce 9 dígitos y comienza por 6 o 7.
+          </small>
+          <small v-else-if="movilDuplicado" class="erro-mail" role="alert">
+            Ya existe un paciente con este número de móvil.
+          </small>
+          <small v-else-if="errorMovil" class="erro-mail" role="alert">
+            {{ errorMovil }}
+          </small>
         </div>
       </div>
 
@@ -282,7 +294,7 @@
 <script setup>
 // ref crea valores reactivos simples o listas; reactive hace reactivo el objeto
 // del formulario. onMounted ejecuta la carga inicial cuando Vue monta el componente.
-import { ref, reactive, onMounted } from "vue";
+import { ref, reactive, onMounted, computed } from "vue";
 // Catalogo de provincias/municipios que alimenta los selectores de ubicacion.
 import { obtenerProvincias, obtenerMunicipios } from "../api/municipios.js";
 // Pinia: libreria oficial de Vue para el manejo del estado global de la aplicacion.
@@ -294,7 +306,8 @@ import {
   savePaciente,
   deletePaciente,
   modifyPaciente,
-  getPacienteByDni
+  getPacienteByDni,
+  getPacienteByMovil
 } from "../api/pacientes.js";
 // Dialogos comunes usados para confirmar acciones o informar de sus resultados.
 import {
@@ -314,6 +327,12 @@ const errorDniServidor = ref(false);
 const editando = ref(false);
 // Evita mostrar el error de correo antes de que el usuario empiece a editarlo.
 const mailTocado = ref(false);
+const pacienteEditandoId = ref("");
+const movilDuplicado = ref(false);
+const errorMovil = ref("");
+const movilInvalido = computed(
+  () => novoPaciente.movilpac !== "" && !/^[67]\d{8}$/.test(novoPaciente.movilpac)
+);
 
 // Objeto reactivo enlazado campo a campo con v-model en la plantilla.
 // Sus propiedades deben coincidir con los nombres que espera la API.
@@ -421,6 +440,16 @@ async function guardarPaciente() {
     return;
   }
 
+  sanitizarMobil();
+  if (!/^[67]\d{8}$/.test(novoPaciente.movilpac)) {
+    alertaError("El móvil debe tener 9 dígitos y empezar por 6 o 7.", "Datos no válidos");
+    return;
+  }
+
+  if (!await comprobarMovilDuplicado()) {
+    return;
+  }
+
   if (dniDuplicado()) {
     alertaError("Ya existe un paciente con ese DNI.", "DNI duplicado");
     return;
@@ -457,9 +486,12 @@ async function guardarPaciente() {
       }
       mensajeExito = "El paciente se ha actualizado correctamente.";
     } else {
+
+      
       // Documento nuevo que se agrega provisionalmente hasta recargar la lista oficial.
       const pacienteGuardado = await savePaciente(novoPaciente);
       pacientes.value.push(pacienteGuardado);
+      pacienteEditandoId.value = String(pacienteGuardado._id ?? "");
       mensajeExito = "El paciente se ha guardado correctamente.";
     }
 
@@ -520,6 +552,9 @@ async function editarPaciente(index) {
   seleccionarPaciente(paciente);
   Object.assign(novoPaciente, paciente);
 
+  pacienteEditandoId.value = String(paciente._id ?? "");
+  movilDuplicado.value = false;
+  errorMovil.value = "";
   delete novoPaciente._id;
   editando.value = true;
 
@@ -554,6 +589,40 @@ function sanitizarApellidos() {
 // validación "empieza por 6 o 7" sea correcta.
 function sanitizarMobil() {
   novoPaciente.movilpac = novoPaciente.movilpac.replace(/\s+/g, "");
+  movilDuplicado.value = false;
+  errorMovil.value = "";
+}
+
+// Comprueba el móvil al salir del campo e ignora el propio registro al editar.
+async function comprobarMovilDuplicado() {
+  const movil = novoPaciente.movilpac;
+  movilDuplicado.value = false;
+  errorMovil.value = "";
+
+  if (!/^[67]\d{8}$/.test(movil)) {
+    return false;
+  }
+
+  try {
+    const pacienteExistente = await getPacienteByMovil(movil);
+    if (novoPaciente.movilpac !== movil) {
+      return false;
+    }
+
+    movilDuplicado.value = Boolean(
+      pacienteExistente &&
+      (!editando.value || String(pacienteExistente._id) !== pacienteEditandoId.value)
+    );
+    return !movilDuplicado.value;
+  } catch (error) {
+    if (novoPaciente.movilpac === movil) {
+      errorMovil.value = mensaxeDoErro(
+        error,
+        "No fue posible comprobar si el móvil ya está registrado."
+      );
+    }
+    return false;
+  }
 }
 
 // Elimina espacios externos y activa la validacion visual tras la interaccion.
@@ -624,6 +693,9 @@ function limpiaFormpac() {
   });
 
   editando.value = false;
+  pacienteEditandoId.value = "";
+  movilDuplicado.value = false;
+  errorMovil.value = "";
 }
 
 // Consulta un paciente por DNI y, si existe, copia sus datos al formulario
@@ -645,6 +717,9 @@ async function buscarPaciente() {
     // La busqueda tambien establece la seleccion global que necesita la pestaña de citas.
     seleccionarPaciente(paciente);
     Object.assign(novoPaciente, paciente);
+    pacienteEditandoId.value = String(paciente._id ?? "");
+    movilDuplicado.value = false;
+    errorMovil.value = "";
     editando.value = true;
     await cargarMunicipios();
     alertaInfo("Se ha encontrado el paciente.");
@@ -671,5 +746,18 @@ function hayError(campo) {
   }
 
   return false;
+}
+
+async function errorTelefono() {
+  const doctores = await getPacientes()
+  console.log(doctores)
+
+  for (const doctor of doctores) {
+    if (doctor.movilpac === novoPaciente.movilpac) {
+      console.log("true")
+      return true
+    }
+  }
+  return false
 }
 </script>

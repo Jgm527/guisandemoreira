@@ -20,6 +20,7 @@
     "mongodb": "^7.6.0",
     "mongoose": "^9.10.2",
     "pinia": "^4.1.0",
+    "qrcode": "^1.5.4",
     "sweetalert2": "^11.26.25",
     "vue": "^3.5.42",
     "vue-router": "^5.3.1"

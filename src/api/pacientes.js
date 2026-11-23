@@ -38,3 +38,9 @@ export async function getPacienteByDni(dni) {
     const res = await axios.get(`${API_URL}/pacientes/${dni}`)
     return res.data
 }
+
+// Busca un paciente por móvil usando el listado disponible en la API.
+export async function getPacienteByMovil(telefono) {
+    const pacientes = await getPacientes()
+    return pacientes.find((paciente) => paciente.movilpac === telefono) ?? null
+}

@@ -43,6 +43,13 @@ router.post("/", async (req, res) => {
             });
         }
 
+        const pacienteConMovil = await Paciente.findOne({ movilpac }).select("_id");
+        if (pacienteConMovil) {
+            return res.status(409).json({
+                mensaje: "Ya existe un paciente con ese móvil"
+            });
+        }
+
         // Conserva el resto de datos del formulario y sustituye los campos normalizados.
         const paciente = new Paciente({ ...req.body, dnipac, movilpac })
 
@@ -53,6 +60,11 @@ router.post("/", async (req, res) => {
         
     } catch (error) {
         console.error("ERROR AL CREAR PACIENTE:", error)
+        if (error.code === 11000) {
+            return res.status(409).json({
+                mensaje: "Ya existe un paciente con ese DNI o móvil"
+            });
+        }
         res.status(500).json({
             mensaje: "Error al crear el paciente"
         })
@@ -76,11 +88,31 @@ router.delete("/:dni", async (req, res) => {
 // PUT /api/pacientes/:dni: actualiza los campos de un paciente identificado por DNI.
 router.put("/:dni", async (req, res) => {
     try {
+        const datosPaciente = { ...req.body };
+        if (datosPaciente.movilpac !== undefined) {
+            datosPaciente.movilpac = String(datosPaciente.movilpac).replace(/\s+/g, "");
+            if (!/^[67]\d{8}$/.test(datosPaciente.movilpac)) {
+                return res.status(400).json({
+                    mensaje: "El móvil debe empezar por 6 o 7 y tener 9 dígitos"
+                });
+            }
+
+            const pacienteConMovil = await Paciente.findOne({
+                movilpac: datosPaciente.movilpac,
+                dnipac: { $ne: req.params.dni }
+            }).select("_id");
+            if (pacienteConMovil) {
+                return res.status(409).json({
+                    mensaje: "Ya existe un paciente con ese móvil"
+                });
+            }
+        }
+
         // Devuelve el paciente con los campos nuevos tras localizarlo por su DNI actual.
         const paciente = await Paciente.findOneAndUpdate(
             { dnipac: req.params.dni },
-            req.body,
-            { new: true }
+            datosPaciente,
+            { returnDocument: "after", runValidators: true }
         );
 
         if (!paciente) {
@@ -89,7 +121,12 @@ router.put("/:dni", async (req, res) => {
 
         res.json(paciente);
         
-    } catch {
+    } catch (error) {
+        if (error.code === 11000) {
+            return res.status(409).json({
+                mensaje: "Ya existe un paciente con ese DNI o móvil"
+            });
+        }
         res.status(500).json({ mensaje: "Error al modificar el paciente" });
     }
 });

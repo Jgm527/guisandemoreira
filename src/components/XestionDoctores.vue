@@ -75,13 +75,19 @@
             pattern="[67][0-9]{8}"
             title="Introduce 9 díxitos; debe comezar por 6 ou 7"
             required
-            :aria-invalid="mobilInvalido"
-            :class="{ incorrecto: mobilInvalido }"
+            :aria-invalid="mobilInvalido || mobilDuplicado || Boolean(erroMobil)"
+            :class="{ incorrecto: mobilInvalido || mobilDuplicado || Boolean(erroMobil) }"
             @input="sanitizarMobil"
-            @blur="sanitizarMobil"
+            @blur="comprobarMobilDuplicado"
           />
           <small v-if="mobilInvalido" class="erro-campo">
             Introduce 9 díxitos e comeza por 6 ou 7.
+          </small>
+          <small v-else-if="mobilDuplicado" class="erro-campo" role="alert">
+            Xa existe un doctor con este número de móbil.
+          </small>
+          <small v-else-if="erroMobil" class="erro-campo" role="alert">
+            {{ erroMobil }}
           </small>
         </div>
 
@@ -214,6 +220,7 @@ import { computed, onMounted, reactive, ref } from "vue";
 import {
   deleteDoctor,
   getDoctores,
+  getDoctorByMovil,
   modifyDoctor,
   saveDoctor,
   getDoctorByEspecialidad,
@@ -252,6 +259,8 @@ const editando = ref(false);
 const erro = ref("");
 // Recuerda si el usuario ya interactuo con el correo antes de mostrar su validacion.
 const mailTocado = ref(false);
+const mobilDuplicado = ref(false);
+const erroMobil = ref("");
 // Valida reactivamente que el movil tenga nueve digitos y empiece por 6 o 7.
 const mobilInvalido = computed(
   () => novoDoctor.movildoc !== "" && !/^[67]\d{8}$/.test(novoDoctor.movildoc)
@@ -331,6 +340,11 @@ async function guardarDoctor() {
     return;
   }
 
+  const mobilDisponible = await comprobarMobilDuplicado();
+  if (!mobilDisponible) {
+    return;
+  }
+
   // La peticion solo se envia despues de que el usuario confirme la operacion.
   const confirmacion = await alertaConfirmacion(
     editando.value
@@ -380,6 +394,8 @@ function editarDoctor(doctor) {
     espedoc: doctor.espedoc ?? "",
   });
   erro.value = "";
+  mobilDuplicado.value = false;
+  erroMobil.value = "";
   editando.value = true;
 }
 
@@ -416,6 +432,8 @@ function limparFormulario() {
   Object.assign(novoDoctor, doctorVacio());
   editando.value = false;
   erro.value = "";
+  mobilDuplicado.value = false;
+  erroMobil.value = "";
 }
 
 // Normaliza nombres propios para que cada palabra empiece en mayuscula.
@@ -432,6 +450,36 @@ function sanitizarMobil(event) {
   const mobil = event.target.value.replace(/\s+/g, "");
   event.target.value = mobil;
   novoDoctor.movildoc = mobil;
+  mobilDuplicado.value = false;
+  erroMobil.value = "";
+}
+
+// Comprueba el móvil al salir del campo y evita impedir que un doctor conserve su propio número.
+async function comprobarMobilDuplicado() {
+  const mobil = novoDoctor.movildoc;
+  mobilDuplicado.value = false;
+  erroMobil.value = "";
+
+  if (!/^[67]\d{8}$/.test(mobil)) {
+    return false;
+  }
+
+  try {
+    const doctorExistente = await getDoctorByMovil(mobil);
+    if (novoDoctor.movildoc !== mobil) {
+      return false;
+    }
+
+    mobilDuplicado.value = Boolean(
+      doctorExistente && (!editando.value || String(doctorExistente._id) !== String(novoDoctor._id))
+    );
+    return !mobilDuplicado.value;
+  } catch (error) {
+    if (novoDoctor.movildoc === mobil) {
+      erroMobil.value = mensaxeDoErro(error, "No fue posible comprobar si el móvil ya está registrado.");
+    }
+    return false;
+  }
 }
 
 // Recorta espacios del correo y permite mostrar despues su mensaje de validacion.
@@ -451,4 +499,5 @@ function validarMail(mail) {
 function mensaxeDoErro(error, porDefecto) {
   return error.response?.data?.mensaje || error.response?.data?.message || porDefecto;
 }
+
 </script>

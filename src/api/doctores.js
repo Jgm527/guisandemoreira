@@ -43,3 +43,8 @@ export async function deleteDoctor(id) {
     const res = await axios.delete(`${API_URL}/doctores/${id}`);
     return res.data;
 }
+
+export async function getDoctorByMovil(telefono) {
+    const doctores = await getDoctores();
+    return doctores.find((doctor) => doctor.movildoc === telefono) ?? null;
+}
