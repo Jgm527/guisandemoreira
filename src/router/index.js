@@ -10,6 +10,7 @@ import SobreNos from '../components/SobreNos.vue'
 import AvisoLegal from '../components/AvisoLegal.vue'
 import PoliticaPrivacidad from '../components/PoliticaPrivacidad.vue'
 import VistaAcceso from '../components/VistaAcceso.vue'
+import VistaRegistro from '../components/VistaRegistro.vue'
 import NotFound from '../components/NotFound.vue'
 
 // Cada ruta relaciona una URL con un nombre estable y un componente de pantalla.
@@ -23,6 +24,7 @@ const routes = [
     { path: '/avisoLegal', name: 'AvisoLegal', component: AvisoLegal},
     { path: '/politica-privacidad', name: 'PoliticaPrivacidad', component: PoliticaPrivacidad },
     { path: '/vista-acceso', name: 'VistaAcceso', component: VistaAcceso },
+    { path: '/vista-registro', name: 'VistaRegistro', component: VistaRegistro },
     { path: '/:pathMatch(.*)', name: 'NotFound', component: NotFound }
 ]
 

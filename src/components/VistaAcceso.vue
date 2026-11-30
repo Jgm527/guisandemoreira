@@ -1,7 +1,7 @@
 <template>
   <!-- Pantalla de acceso con el mismo aspecto que el resto de formularios. -->
   <section class="xestion-citas vista-acceso">
-    <h4>🔐 Acceso al sistema</h4>
+    <h4>👤 Acceso</h4>
 
     <form
       class="citas-formulario acceso-formulario"
@@ -79,14 +79,40 @@
         </button>
       </div>
 
+      <!-- Enlaces auxiliares: recuperacion de contraseña y alta de cuenta nueva. -->
+      <p class="acceso-enlaces">
+        <span>¿Has olvidado tu contraseña?</span>
+        <a
+          class="acceso-enlace"
+          href="#"
+          @click.prevent="avisoRecuperacion = true"
+        >
+          Recuperar
+        </a>
+      </p>
+
+      <p class="acceso-enlaces">
+        <span>¿No tienes cuenta?</span>
+        <RouterLink
+          class="acceso-enlace"
+          to="/vista-registro"
+        >
+          Registrarse
+        </RouterLink>
+      </p>
+
+      <p
+        v-if="avisoRecuperacion"
+        class="citas-aviso"
+      >
+        La recuperación de contraseña todavía no está disponible.
+      </p>
+
       <p
         v-if="mensaxe"
         class="citas-aviso"
       >
         {{ mensaxe }}
-      </p>
-      <p class="citas-aviso">
-        Formulario de demostración: todavía no valida las credenciales contra el servidor.
       </p>
     </form>
   </section>
@@ -101,6 +127,8 @@ const contrasinal = ref("")
 const amosarContrasinal = ref(false)
 // Texto informativo que aparece tras enviar el formulario.
 const mensaxe = ref("")
+// Aviso que se muestra al pulsar el enlace de recuperacion de contraseña.
+const avisoRecuperacion = ref(false)
 
 // No existe aun endpoint de autenticacion: se confirma la recepcion de los datos.
 function acceder() {
@@ -135,5 +163,33 @@ function acceder() {
 .acceso-formulario {
   margin-inline: auto;
   max-width: 32rem;
+}
+
+/* Enlaces de navegacion entre acceso y registro. */
+.acceso-enlaces {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  color: #555;
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.acceso-enlace {
+  color: #1b4965;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.acceso-enlace:hover {
+  color: #153c54;
+}
+
+.acceso-enlace:focus-visible {
+  outline: 2px solid #1b4965;
+  outline-offset: 2px;
 }
 </style>
