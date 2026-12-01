@@ -1,11 +1,11 @@
 <template>
   <!-- Navegacion principal; RouterLink cambia de pantalla sin recargar la aplicacion. -->
-  <nav class="flex items-center justify-between bg-[#1b4965] px-24 py-[0.1rem] text-white">
+  <nav class="flex items-center justify-between gap-6 bg-[#1b4965] py-3 pl-24 pr-4 text-white max-[768px]:px-3">
     <div class="text-base leading-[normal] font-bold">XestiónApp</div>
 
     <!-- Zona derecha: menu movil, enlaces y desplegable de usuario. Es relativa para
          que los desplegables se anclen a los iconos y no al borde de la ventana. -->
-    <div class="relative flex items-center gap-[0.8rem]">
+    <div class="relative flex items-center gap-[1.25rem]">
       <!-- isOpen del script controla el menu movil y se refleja tambien en aria-expanded. -->
       <button
         class="hidden border-0 bg-transparent text-2xl leading-[normal] text-white max-[768px]:block"
@@ -20,7 +20,7 @@
       <!-- max-[768px]:* aplica cambios responsive; :class muestra u oculta la lista con isOpen. -->
       <ul
         :class="isOpen ? 'max-[768px]:flex' : 'max-[768px]:hidden'"
-        class="menu-principal m-0 flex list-none gap-[0.8rem] p-0"
+        class="menu-principal m-0 flex list-none gap-[1.5rem] p-0"
       >
         <li>
           <RouterLink class="font-medium text-white no-underline transition-colors hover:text-[#ffe66d] focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#ffe66d] [&.router-link-active]:border-b-[0.2rem] [&.router-link-active]:border-[#ffe66d]" to="/">Inicio</RouterLink>
@@ -42,15 +42,12 @@
         <li>
           <RouterLink class="font-medium text-white no-underline transition-colors hover:text-[#ffe66d] focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#ffe66d] [&.router-link-active]:border-b-[0.2rem] [&.router-link-active]:border-[#ffe66d]" to="/citas">Citas</RouterLink>
         </li>
-        <li>
-          <RouterLink class="font-medium text-white no-underline transition-colors hover:text-[#ffe66d] focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#ffe66d] [&.router-link-active]:border-b-[0.2rem] [&.router-link-active]:border-[#ffe66d]" to="/sobrenos">Sobre nós</RouterLink>
-        </li>
       </ul>
 
       <!-- Icono de usuario: al pulsarlo despliega las pantallas de acceso y registro. -->
       <div ref="menuUsuario" class="relative">
         <button
-          class="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/40 bg-white/10 p-2 text-white transition-colors hover:bg-white/20"
+          class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-white/40 bg-white/10 p-1.5 text-white transition-colors hover:bg-white/20"
           type="button"
           aria-label="Menú de usuario"
           aria-haspopup="true"
@@ -65,7 +62,7 @@
             stroke-width="1.8"
             stroke-linecap="round"
             stroke-linejoin="round"
-            class="h-5 w-5"
+            class="h-[1.05rem] w-[1.05rem]"
           >
             <circle cx="12" cy="8" r="4" />
             <path d="M4 21a8 8 0 0 1 16 0" />

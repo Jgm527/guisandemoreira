@@ -3,11 +3,13 @@ import fs from "fs";
 import cors from "cors";
 import "dotenv/config";
 import mongoose from 'mongoose' //Importa modulo de conexión a mongoDB
+import bcrypt from 'bcrypt' //Importa modulo de encriptación de contraseñas
 
+import Usuario from './modelos/Usuario.js' //Importa modelo de usuario para crear un usuario administrador
 import pacientesRutas from './rutas/pacientes.rutas.js'
-
 import doctoresRutas from './rutas/doctores.rutas.js'
 import citasRutas from './rutas/citas.rutas.js'
+import authRutas from './rutas/usuarios.rutas.js'
 
 // Puerto HTTP en el que escucha Express; si no se define, se usa el valor habitual 3000.
 const PORT = process.env.PORT || 3000;
@@ -32,6 +34,7 @@ function requireDatabase(req, res, next) {
 app.use("/api/pacientes", requireDatabase, pacientesRutas);
 app.use("/api/doctores", requireDatabase, doctoresRutas);
 app.use("/api/citas", requireDatabase, citasRutas);
+app.use("/api/auth", authRutas);
 
 // Los catalogos JSON son estaticos y pueden servirse aunque MongoDB no este disponible.
 app.get("/api/municipios", (req, res) => {
@@ -47,17 +50,34 @@ app.get("/api/especialidades", (req, res) => {
   res.json(JSON.parse(datos));
 });
 
-// Inicia HTTP sin esperar a MongoDB, para que los catalogos sigan disponibles ante una caida.
-app.listen(PORT, () => {
-  console.log(`Servidor funcionando en http://localhost:${PORT}`);
-});
+async function crearAdmin() {
+  const existeAdmin = await Usuario.findOne({ rol: "admin" });
+  if (!existeAdmin) {
+    const passHash = await bcrypt.hash("admin123", 10);
+    await Usuario.create({
+      dniusu: "99999999R",
+      mailusu: "admin@sanidadteis.es",
+      passusu: passHash,
+      rol: "admin"
+    });
+    console.log("Usuario administrador creado.");
+  }
+}
 
-if (!MONGO_URI) {
-  // Sin URI las rutas protegidas responderan 503; el servidor y los JSON siguen activos.
-  console.error("MONGO_URI no está configurado; las rutas de base de datos no estarán disponibles.");
-} else {
-  // Registra la conexion y deja el error visible si no se puede establecer.
-  mongoose.connect(MONGO_URI)
+async function iniciaServer() {
+  try {
+    mongoose.connect(MONGO_URI)
     .then(() => console.log("Conectado a mongoDB"))
     .catch((error) => console.error("Error de conexión a MongoDB:", error));
+    await crearAdmin()
+  } catch (error) {
+    console.warn("Error al conectar a MongoDB:", error);
+    error.message
+  }
+
+  app.listen(PORT, () => {
+    console.log(`Servidor funcionando en http://localhost:${PORT}`);
+  });
 }
+
+iniciaServer()

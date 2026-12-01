@@ -5,7 +5,7 @@
 
     <form
       class="citas-formulario acceso-formulario"
-      @submit.prevent="acceder"
+      @submit.prevent="handleSubmit"
     >
       <div class="citas-grid">
         <div class="citas-campo citas-campo-ancho">
@@ -119,20 +119,62 @@
 </template>
 
 <script setup>
-import { ref } from "vue"
+import { ref } from "vue";
+import { useRouter } from "vue-router";
+import { loginUsuario } from "../api/auth";
+import { useAuthStore } from "../store/authStore";
 
 // Datos del formulario y estado de visibilidad de la contraseña.
-const usuario = ref("")
-const contrasinal = ref("")
-const amosarContrasinal = ref(false)
-// Texto informativo que aparece tras enviar el formulario.
-const mensaxe = ref("")
-// Aviso que se muestra al pulsar el enlace de recuperacion de contraseña.
-const avisoRecuperacion = ref(false)
+const router = useRouter();
+const authStore = useAuthStore();
 
-// No existe aun endpoint de autenticacion: se confirma la recepcion de los datos.
-function acceder() {
-  mensaxe.value = `Datos recibidos para el usuario "${usuario.value}".`
+const usuario = ref("");
+const contrasinal = ref("");
+const amosarContrasinal = ref(false);
+const cargando = ref(false);
+const mensaxe = ref("");
+const avisoRecuperacion = ref(false);
+
+async function handleSubmit() {
+  mensaxe.value = "";
+
+  const usuarioLimpio = usuario.value.trim();
+  if (!usuarioLimpio || !contrasinal.value.trim()) {
+    mensaxe.value = "Debes indicar usuario (DNI ou correo) e contrasinal.";
+    return;
+  }
+
+  cargando.value = true;
+  try {
+    const data = await loginUsuario({
+      usuario: usuarioLimpio,
+      password: contrasinal.value,
+    });
+
+    if (!data?.token) {
+      throw new Error("Non se recibiu un token de autenticación válido.");
+    }
+
+    // El store recibe un objeto con todos los datos de la sesion, no argumentos sueltos.
+    authStore.setAuthData({
+      dniusu: data.dniusu,
+      mailusu: data.mailusu,
+      rol: data.rol || "",
+      token: data.token,
+    });
+
+    contrasinal.value = "";
+    await router.push("/");
+  } catch (err) {
+    mensaxe.value =
+      err.response?.data?.message ||
+      err.response?.data?.mensaje ||
+      err.response?.data?.error ||
+      err.message ||
+      "Error ao iniciar sesión.";
+  } finally {
+    cargando.value = false;
+  }
 }
 </script>
 
