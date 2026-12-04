@@ -24,6 +24,7 @@ export async function generarPDF({
   descripcion = "",
   orientacion = "portrait",
   diseno = "estandar",
+  etiquetaContador = "",
 }) {
   // jsPDF y AutoTable pesan mucho: se importan solo cuando se pide un informe, no al
   // arrancar la aplicacion. Promise.all pide las dos librerias en paralelo.
@@ -36,12 +37,13 @@ export async function generarPDF({
   // Fecha de generacion con el formato local espanol (dd/mm/aaaa).
   const fecha = new Date().toLocaleDateString("es-ES");
 
+  const esDisenoListado = diseno === "citas" || diseno === "listado";
   const esInformeCitas = diseno === "citas";
   const anchoPagina = doc.internal.pageSize.getWidth();
   const altoPagina = doc.internal.pageSize.getHeight();
   let inicioTabla;
 
-  if (esInformeCitas) {
+  if (esDisenoListado) {
     doc.setFillColor(20, 54, 75);
     doc.rect(0, 0, anchoPagina, 34, "F");
     doc.setFillColor(31, 159, 151);
@@ -58,7 +60,10 @@ export async function generarPDF({
     doc.setFont("helvetica", "bold");
     doc.setFontSize(9);
     doc.setTextColor(255, 255, 255);
-    doc.text(`${filas.length} ${filas.length === 1 ? "CITA" : "CITAS"}`, anchoPagina - 14, 15, {
+    const etiqueta = etiquetaContador || (esInformeCitas
+      ? (filas.length === 1 ? "CITA" : "CITAS")
+      : "REGISTROS");
+    doc.text(`${filas.length} ${etiqueta}`, anchoPagina - 14, 15, {
       align: "right",
     });
 
@@ -68,7 +73,7 @@ export async function generarPDF({
       doc.setFillColor(241, 247, 248);
       doc.roundedRect(14, 38, anchoPagina - 28, lineasDescripcion.length * 5 + 7, 2, 2, "F");
       doc.setFont("helvetica", "normal");
-      doc.setFontSize(8);
+      doc.setFontSize(9);
       doc.setTextColor(55, 75, 84);
       doc.text(lineasDescripcion, 18, 43);
       inicioTabla = 38 + lineasDescripcion.length * 5 + 11;
@@ -97,58 +102,64 @@ export async function generarPDF({
     startY: inicioTabla,
     head: [cabeceras],
     body: filas,
-    margin: { left: 14, right: 14, top: esInformeCitas ? 12 : 14, bottom: 18 },
+    margin: { left: 14, right: 14, top: esDisenoListado ? 12 : 14, bottom: 18 },
     styles: {
-      fontSize: esInformeCitas ? 7 : 9,
-      cellPadding: esInformeCitas ? 2 : 3,
+      fontSize: esDisenoListado ? 9 : 9,
+      cellPadding: esDisenoListado ? 3 : 3,
       overflow: "linebreak",
       textColor: [36, 48, 56],
-      lineColor: esInformeCitas ? [220, 228, 230] : [220, 220, 220],
+      lineColor: esDisenoListado ? [220, 228, 230] : [220, 220, 220],
       lineWidth: 0.15,
     },
     headStyles: {
-      fillColor: esInformeCitas ? [20, 54, 75] : COLOR_PRIMARIO,
+      fillColor: esDisenoListado ? [20, 54, 75] : COLOR_PRIMARIO,
       textColor: [255, 255, 255],
       fontStyle: "bold",
-      fontSize: esInformeCitas ? 7 : 9,
-      cellPadding: esInformeCitas ? 2.5 : 3,
+      fontSize: esDisenoListado ? 9 : 9,
+      cellPadding: esDisenoListado ? 3 : 3,
     },
     alternateRowStyles: {
-      fillColor: esInformeCitas ? [244, 249, 250] : [245, 245, 245],
+      fillColor: esDisenoListado ? [244, 249, 250] : [245, 245, 245],
     },
-    ...(esInformeCitas
+    ...(esDisenoListado
       ? {
           horizontalPageBreak: true,
-          horizontalPageBreakRepeat: [0, 1, 2, 3],
-          didParseCell: ({ section, column, cell }) => {
-            if (section !== "body") {
-              return;
-            }
+          horizontalPageBreakRepeat: [0],
+          ...(esInformeCitas
+            ? {
+                didParseCell: ({ section, column, cell }) => {
+                  if (section !== "body") {
+                    return;
+                  }
 
-            if ([0, 1, 7, 8].includes(column.index)) {
-              cell.styles.halign = "center";
-            }
+                  if ([0, 1, 7, 8].includes(column.index)) {
+                    cell.styles.halign = "center";
+                  }
 
-            if (column.index === 8) {
-              const estado = String(cell.raw ?? "").toLowerCase();
-              const colores = {
-                pendiente: [255, 243, 205],
-                confirmada: [217, 242, 231],
-                realizada: [221, 235, 247],
-                cancelada: [252, 226, 226],
-              };
-              cell.styles.fillColor = colores[estado] ?? [241, 247, 248];
-              cell.styles.textColor = [20, 54, 75];
-              cell.styles.fontStyle = "bold";
-            }
-          },
+                  if (column.index === 8) {
+                    const estado = String(cell.raw ?? "").toLowerCase();
+                    const colores = {
+                      pendiente: [255, 243, 205],
+                      confirmada: [217, 242, 231],
+                      realizada: [221, 235, 247],
+                      cancelada: [252, 226, 226],
+                    };
+                    cell.styles.fillColor = colores[estado] ?? [241, 247, 248];
+                    cell.styles.textColor = [20, 54, 75];
+                    cell.styles.fontStyle = "bold";
+                  }
+                },
+              }
+            : {}),
         }
         : {}),
     didDrawPage: () => {
-      doc.setFontSize(esInformeCitas ? 7 : 8);
-      doc.setTextColor(esInformeCitas ? 94 : 100);
+      doc.setFontSize(esDisenoListado ? 8 : 8);
+      doc.setTextColor(esDisenoListado ? 94 : 100);
       doc.text(
-        esInformeCitas ? "Comprobante de agenda · Información confidencial" : "Informe generado desde la aplicación",
+        esDisenoListado
+          ? "Listado · Información confidencial"
+          : "Informe generado desde la aplicación",
         14,
         altoPagina - 8,
       );

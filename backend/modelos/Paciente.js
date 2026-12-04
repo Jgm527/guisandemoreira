@@ -16,6 +16,7 @@ const PacienteSchema = new mongoose.Schema(
     munipac: { type: String, required: false },
     // Conserva si se acepto el aviso de privacidad antes del alta.
     lopdpac: { type: Boolean, required: true },
+    rol: {type: String, default: "paciente"}
   },
   {
     collection: "pacientes",

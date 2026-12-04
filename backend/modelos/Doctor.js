@@ -12,6 +12,7 @@ const DoctorSchema = new mongoose.Schema(
     maildoc: { type: String, required: false },
     // El nombre debe coincidir con una de las especialidades disponibles.
     espedoc: { type: String, required: true },
+    rol: {type: String, default: "doctor"}
   },
   {
     collection: "doctores",

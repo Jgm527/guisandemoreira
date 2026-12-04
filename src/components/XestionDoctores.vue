@@ -186,14 +186,16 @@
             <td>{{ doctor.espedoc }}</td>
             <td class="centrado">
               <button
-                class="btn-accion"
+                class="btn-seleccion"
                 type="button"
                 title="Seleccionar"
                 aria-label="Seleccionar"
                 :aria-pressed="doctorStore.idDoctor === doctor._id"
+                :class="{ seleccionado: doctorStore.idDoctor === doctor._id }"
                 @click="seleccionarDoctor(doctor)"
               >
-                {{ doctorStore.idDoctor === doctor._id ? "✅" : "👤" }}
+                <span class="indicador-seleccion" aria-hidden="true"></span>
+                <span>{{ doctorStore.idDoctor === doctor._id ? "Seleccionado" : "Seleccionar" }}</span>
               </button>
             </td>
             <!-- Los eventos reciben el doctor actual para editarlo o eliminarlo. -->
@@ -295,6 +297,8 @@ async function exportarDoctores() {
       ]),
       nombreArchivo: "listado_doctores.pdf",
       orientacion: "landscape",
+      diseno: "listado",
+      etiquetaContador: doctores.value.length === 1 ? "DOCTOR" : "DOCTORES",
     });
   } catch (error) {
     alertaError(mensaxeDoErro(error, "No se pudo generar el informe de doctores."));

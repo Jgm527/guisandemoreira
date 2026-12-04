@@ -257,13 +257,16 @@
             <!-- Seleccionar fija el paciente en Pinia; editar y eliminar gestionan la fila. -->
             <td class="centrado">
               <button
-                class="btn-accion"
+                class="btn-seleccion"
+                type="button"
                 title="Seleccionar"
                 aria-label="Seleccionar"
                 :aria-pressed="pacienteStore.idPaciente === u._id"
+                :class="{ seleccionado: pacienteStore.idPaciente === u._id }"
                 @click="seleccionarPaciente(u)"
               >
-                {{ pacienteStore.idPaciente === u._id ? "✅" : "👤" }}
+                <span class="indicador-seleccion" aria-hidden="true"></span>
+                <span>{{ pacienteStore.idPaciente === u._id ? "Seleccionado" : "Seleccionar" }}</span>
               </button>
 
               <button
@@ -371,6 +374,9 @@ async function exportarPacientes() {
         paciente.movilpac ?? "",
       ]),
       nombreArchivo: "listado_pacientes.pdf",
+      orientacion: "landscape",
+      diseno: "listado",
+      etiquetaContador: pacientes.value.length === 1 ? "PACIENTE" : "PACIENTES",
     });
   } catch (error) {
     alertaError(mensaxeDoErro(error, "No se pudo generar el informe de pacientes."));
