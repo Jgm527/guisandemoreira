@@ -27,3 +27,6 @@ tools/generador-componentes/salidas/
 .env
 
 material/
+
+./cloud-attachments
+.cloud-attachments/
