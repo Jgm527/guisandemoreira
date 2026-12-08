@@ -2,10 +2,14 @@ import mongoose from 'mongoose'
 
 const UsuarioSchema = new mongoose.Schema(
     {
-        dniusu: {type: String, required: true},
-        mailusu: {type: String, required: true},
+        // Cada cuenta tiene un DNI/NIE y un correo propios: los índices únicos
+        // impiden reutilizar cualquiera de los dos identificadores (REQ-009).
+        dniusu: {type: String, required: true, unique: true},
+        mailusu: {type: String, required: true, unique: true},
         passusu: {type: String, required: true, default: ""},
-        rol: {type: String, required: true, enum: ["admin", "doctor", "paciente"], default: "paciente"}
+        // El rol puede quedar vacío cuando la cuenta no coincide con un doctor
+        // ni con un paciente (REQ-010).
+        rol: {type: String, enum: ["admin", "doctor", "paciente", ""], default: ""}
     },
     {
         collection: "usuarios"

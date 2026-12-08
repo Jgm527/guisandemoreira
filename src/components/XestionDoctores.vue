@@ -144,12 +144,40 @@
     <!-- Tabla con las acciones disponibles para cada doctor guardado. -->
     <div class="cabecera-informe">
       <h4>Listaxe de doctores</h4>
+
+      <!-- Filtro por especialidad: al limpiarlo se recupera el listado completo. -->
+      <div class="filtro-especialidade">
+        <label for="filtro-especialidade">Especialidade:</label>
+        <select
+          id="filtro-especialidade"
+          v-model="filtroEspecialidade"
+        >
+          <option value="">
+            Todas
+          </option>
+          <option
+            v-for="especialidade in especialidades"
+            :key="especialidade.id"
+            :value="especialidade.nm"
+          >
+            {{ especialidade.nm }}
+          </option>
+        </select>
+        <button
+          v-if="filtroEspecialidade"
+          type="button"
+          class="btn-secundario"
+          @click="filtroEspecialidade = ''"
+        >
+          Limpiar filtro
+        </button>
+      </div>
       <button
         class="btn-informe"
         type="button"
         title="Exportar"
         aria-label="Exportar"
-        :disabled="doctores.length === 0"
+        :disabled="doctoresFiltrados.length === 0"
         @click="exportarDoctores"
       >
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -160,7 +188,7 @@
     </div>
 
     <!-- doctores se rellena con cargarDoctores(); v-for crea una fila por documento. -->
-    <div v-if="doctores.length" class="tabla-doctores">
+    <div v-if="doctoresFiltrados.length" class="tabla-doctores">
       <table>
         <thead>
           <tr>
@@ -176,7 +204,7 @@
           </tr>
         </thead>
         <tbody>
-          <tr v-for="doctor in doctores" :key="doctor._id">
+          <tr v-for="doctor in doctoresFiltrados" :key="doctor._id">
             <td class="centrado">{{ doctor._id }}</td>
             <td>{{ doctor.nomedoc }}</td>
             <td>{{ doctor.apeldoc }}</td>
@@ -211,7 +239,9 @@
         </tbody>
       </table>
     </div>
-    <p v-else class="lista-vacia">Non hai doctores cargados.</p>
+    <p v-else class="lista-vacia">
+      {{ filtroEspecialidade ? "Non hai doctores desa especialidade." : "Non hai doctores cargados." }}
+    </p>
   </section>
 </template>
 
@@ -225,7 +255,6 @@ import {
   getDoctorByMovil,
   modifyDoctor,
   saveDoctor,
-  getDoctorByEspecialidad,
 } from "../api/doctores.js";
 // Catalogo que alimenta el selector de especialidades.
 import { obtenerEspecialidades } from "../api/especialidades.js";
@@ -253,6 +282,14 @@ const doctorVacio = () => ({
 const doctores = ref([]);
 const especialidades = ref([]);
 const doctorStore = useDoctorStore();
+// Especialidad elegida en el filtro del listado; vacia significa "todas".
+const filtroEspecialidade = ref("");
+// Lista visible: aplica el filtro por especialidad sin tocar el listado completo.
+const doctoresFiltrados = computed(() =>
+  filtroEspecialidade.value
+    ? doctores.value.filter((doctor) => doctor.espedoc === filtroEspecialidade.value)
+    : doctores.value
+);
 // Formulario editable: reactive permite enlazar cada campo con v-model directamente.
 const novoDoctor = reactive(doctorVacio());
 // Indica si el submit debe crear un doctor o actualizar el seleccionado.
@@ -288,7 +325,7 @@ async function exportarDoctores() {
     await generarPDF({
       titulo: "Listado de doctores",
       cabeceras: ["ID", "Apellidos", "Nombre", "Móvil", "Especialidad"],
-      filas: doctores.value.map((doctor) => [
+      filas: doctoresFiltrados.value.map((doctor) => [
         doctor._id ?? "",
         doctor.apeldoc ?? "",
         doctor.nomedoc ?? "",
@@ -298,7 +335,7 @@ async function exportarDoctores() {
       nombreArchivo: "listado_doctores.pdf",
       orientacion: "landscape",
       diseno: "listado",
-      etiquetaContador: doctores.value.length === 1 ? "DOCTOR" : "DOCTORES",
+      etiquetaContador: doctoresFiltrados.value.length === 1 ? "DOCTOR" : "DOCTORES",
     });
   } catch (error) {
     alertaError(mensaxeDoErro(error, "No se pudo generar el informe de doctores."));

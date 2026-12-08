@@ -96,6 +96,12 @@
               </svg>
             </button>
           </div>
+          <small
+            v-if="contrasinalCurta"
+            class="acceso-erro"
+          >
+            La contraseña debe tener al menos 6 caracteres.
+          </small>
         </div>
 
         <div class="citas-campo citas-campo-ancho">
@@ -156,14 +162,24 @@
       </div>
 
       <div class="citas-acciones-formulario">
+        <!-- El boton se desactiva solo mientras se envia la peticion; el formulario
+             valida los datos e informa del motivo cuando algo no es correcto. -->
         <button
           class="citas-boton-principal"
           type="submit"
-          :disabled="!formularioValido"
+          :disabled="enviando"
         >
-          Registrarse
+          {{ enviando ? "Creando cuenta..." : "Registrarse" }}
         </button>
       </div>
+
+      <p
+        v-if="erro"
+        class="citas-aviso"
+        role="alert"
+      >
+        {{ erro }}
+      </p>
 
       <p
         v-if="mensaxe"
@@ -188,6 +204,7 @@
 
 <script setup>
 import { computed, ref } from "vue"
+import { registroUsuario } from "../api/auth"
 
 // Datos del formulario y estado de visibilidad de cada contraseña.
 const dni = ref("")
@@ -196,8 +213,11 @@ const contrasinal = ref("")
 const contrasinalRepetida = ref("")
 const amosarContrasinal = ref(false)
 const amosarRepetida = ref(false)
-// Texto informativo que aparece tras enviar el formulario.
+// Mensajes de resultado: uno para el exito y otro para el error.
 const mensaxe = ref("")
+const erro = ref("")
+// Bloquea el boton mientras el servidor responde.
+const enviando = ref(false)
 
 const LETRAS_DNI = "TRWAGMYFPDXBNJZSQVHLCKE"
 
@@ -225,10 +245,16 @@ function validarDniNie(valor) {
   return false
 }
 
+// Formato basico de correo; el servidor vuelve a comprobarlo.
+function validarMail(valor) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(valor ?? "").trim())
+}
+
 // Solo se avisa cuando el campo ya tiene contenido.
 const dniInvalido = computed(() => dni.value !== "" && !validarDniNie(dni.value))
-const correoInvalido = computed(
-  () => correo.value !== "" && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(correo.value)
+const correoInvalido = computed(() => correo.value !== "" && !validarMail(correo.value))
+const contrasinalCurta = computed(
+  () => contrasinal.value !== "" && contrasinal.value.length < 6
 )
 const contrasinaisDistintos = computed(
   () => contrasinalRepetida.value !== "" && contrasinal.value !== contrasinalRepetida.value
@@ -237,18 +263,65 @@ const contrasinaisDistintos = computed(
 const formularioValido = computed(
   () =>
     validarDniNie(dni.value) &&
-    /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(correo.value) &&
-    contrasinal.value !== "" &&
+    validarMail(correo.value) &&
+    contrasinal.value.length >= 6 &&
     contrasinal.value === contrasinalRepetida.value
 )
 
-// No existe aun endpoint de registro: se confirma la recepcion de los datos.
-function rexistrarse() {
+// Envia el alta al servidor y muestra el resultado. El servidor comprueba los
+// formatos, la unicidad del DNI/NIE y del correo, y asigna el rol de la cuenta.
+async function rexistrarse() {
+  erro.value = ""
+  mensaxe.value = ""
+
   if (!formularioValido.value) {
+    erro.value = motivoInvalido()
     return
   }
 
-  mensaxe.value = `Datos recibidos para el DNI/NIE "${dni.value}" y el correo "${correo.value}".`
+  enviando.value = true
+
+  try {
+    const resposta = await registroUsuario(
+      dni.value.trim().toUpperCase(),
+      correo.value.trim().toLowerCase(),
+      contrasinal.value
+    )
+
+    mensaxe.value = resposta?.mensaje || "Cuenta creada correctamente."
+    // Las contraseñas no se conservan en memoria despues del alta.
+    contrasinal.value = ""
+    contrasinalRepetida.value = ""
+  } catch (error) {
+    erro.value =
+      error.response?.data?.mensaje ||
+      error.response?.data?.message ||
+      error.response?.data?.error ||
+      "No se pudo crear la cuenta."
+  } finally {
+    enviando.value = false
+  }
+}
+
+// Devuelve el primer problema del formulario para indicarselo al usuario.
+function motivoInvalido() {
+  if (!validarDniNie(dni.value)) {
+    return "El DNI/NIE no es válido: revisa los números y la letra."
+  }
+
+  if (!validarMail(correo.value)) {
+    return "Introduce un correo electrónico válido."
+  }
+
+  if (contrasinal.value.length < 6) {
+    return "La contraseña debe tener al menos 6 caracteres."
+  }
+
+  if (contrasinal.value !== contrasinalRepetida.value) {
+    return "Las contraseñas no coinciden."
+  }
+
+  return ""
 }
 </script>
 

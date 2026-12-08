@@ -226,6 +226,23 @@
     @apply mb-4 flex items-center justify-between gap-4 rounded bg-[#1b4965] px-3 py-2;
   }
 
+  /* Filtro por especialidad dentro de la cabecera oscura del listado. */
+  .cabecera-informe .filtro-especialidade {
+    @apply flex items-center gap-2 text-[0.8rem] text-white;
+  }
+
+  .cabecera-informe .filtro-especialidade label {
+    @apply whitespace-nowrap;
+  }
+
+  .cabecera-informe .filtro-especialidade select {
+    @apply min-h-[2.1rem] rounded border border-white/40 bg-white px-2 py-1 text-[0.8rem] text-[#333];
+  }
+
+  .cabecera-informe .filtro-especialidade .btn-secundario {
+    @apply min-h-[2.1rem] border border-white/40 bg-white/10 px-2 py-1 text-[0.8rem] text-white;
+  }
+
   .cabecera-informe h4 {
     @apply mb-0 flex-1 bg-transparent p-0;
   }

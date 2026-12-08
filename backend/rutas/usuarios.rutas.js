@@ -1,8 +1,9 @@
 import express from 'express'
 import bcrypt from 'bcrypt'
 import Usuario from '../modelos/Usuario.js'
-import jwt from 'jsonwebtoken'
 import Doctor from '../modelos/Doctor.js'
+import Paciente from '../modelos/Paciente.js'
+import jwt from 'jsonwebtoken'
 
 const router = express.Router()
 
@@ -12,36 +13,133 @@ if (!JWT_SECRET) {
     throw new Error("JWT_SECRET no está definido en las variables de entorno.")
 }
 
+// Letras de control del DNI/NIE, en el mismo orden que usa la administración.
+const LETRAS_DNI = "TRWAGMYFPDXBNJZSQVHLCKE"
 
+// Comprueba DNI (8 números + letra) y NIE (X/Y/Z + 7 números + letra) con su letra de control.
+function validarDniNie(valor) {
+    const limpio = String(valor ?? "").trim().toUpperCase()
 
-// Resgistro de un usuario con Post
+    if (/^\d{8}[A-Z]$/.test(limpio)) {
+        return limpio.charAt(8) === LETRAS_DNI[Number(limpio.slice(0, 8)) % 23]
+    }
+
+    if (/^[XYZ]\d{7}[A-Z]$/.test(limpio)) {
+        const numero = Number(
+            limpio
+                .replace(/^X/, "0")
+                .replace(/^Y/, "1")
+                .replace(/^Z/, "2")
+                .slice(0, 8)
+        )
+
+        return limpio.charAt(8) === LETRAS_DNI[numero % 23]
+    }
+
+    return false
+}
+
+// Formato básico de correo, igual que el que valida el formulario del cliente.
+function validarMail(valor) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(valor ?? "").trim())
+}
+
+// Escapa los caracteres especiales antes de usar el texto en una expresión regular.
+function escaparRegex(texto) {
+    return texto.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+}
+
+// Un doctor se identifica por su correo y no se distingue mayúscula de minúscula.
+async function existeDoctorConCorreo(correo) {
+    if (!correo) {
+        return false
+    }
+
+    return Boolean(
+        await Doctor.exists({
+            maildoc: { $regex: new RegExp(`^${escaparRegex(correo)}$`, "i") },
+        })
+    )
+}
+
+// Un paciente se identifica por su DNI/NIE.
+async function existePacienteConDni(dni) {
+    if (!dni) {
+        return false
+    }
+
+    return Boolean(await Paciente.exists({ dnipac: String(dni).trim().toUpperCase() }))
+}
+
+// Aplica la prioridad de REQ-010: correo de doctor, si no DNI/NIE de paciente, si no vacío.
+async function calcularRol({ dniusu, mailusu }) {
+    if (await existeDoctorConCorreo(mailusu)) {
+        return "doctor"
+    }
+
+    if (await existePacienteConDni(dniusu)) {
+        return "paciente"
+    }
+
+    return ""
+}
+
+// Registro de un usuario con POST
 router.post('/registro', async (req, res) => {
     const dniusu = req.body.dniusu?.trim().toUpperCase()
-
     const mailusu = req.body.mailusu?.trim().toLowerCase()
-
-    const passusu = req.body.passusu;
+    const passusu = req.body.passusu
 
     if (!dniusu || !mailusu || !passusu) {
-        return res.status(400).json({ error: 'Todos los campos son obligatorios' })
+        return res.status(400).json({ mensaje: 'Todos los campos son obligatorios' })
     }
+
+    if (!validarDniNie(dniusu)) {
+        return res.status(400).json({ mensaje: 'El DNI/NIE no es válido' })
+    }
+
+    if (!validarMail(mailusu)) {
+        return res.status(400).json({ mensaje: 'El correo electrónico no es válido' })
+    }
+
+    if (passusu.length < 6) {
+        return res.status(400).json({ mensaje: 'La contraseña debe tener al menos 6 caracteres' })
+    }
+
     try {
-        const existeUser = await Usuario.findOne({ dniusu })
-        if (existeUser) {
-            return res.status(400).json({ error: 'El usuario ya existe' })
-        } else {
-            const hasheadaPassword = await bcrypt.hash(passusu, 10)
-            const nuevoUsuario = new Usuario({
-                dniusu,
-                mailusu,
-                passusu: hasheadaPassword
-            })
-            await nuevoUsuario.save()
-            res.status(201).json({ message: 'Usuario registrado exitosamente' })
+        // Cada identificador pertenece a una sola cuenta (REQ-009).
+        const usuarioConDni = await Usuario.findOne({ dniusu })
+        if (usuarioConDni) {
+            return res.status(409).json({ mensaje: 'El DNI/NIE ya está asociado a una cuenta' })
         }
+
+        const usuarioConCorreo = await Usuario.findOne({ mailusu })
+        if (usuarioConCorreo) {
+            return res.status(409).json({ mensaje: 'El correo ya está asociado a una cuenta' })
+        }
+
+        const rol = await calcularRol({ dniusu, mailusu })
+        const hasheadaPassword = await bcrypt.hash(passusu, 10)
+
+        await Usuario.create({
+            dniusu,
+            mailusu,
+            passusu: hasheadaPassword,
+            rol,
+        })
+
+        res.status(201).json({
+            mensaje: 'Usuario registrado exitosamente',
+            rol,
+        })
     } catch (error) {
         console.error("error al registrar el usuario:", error)
-        res.status(500).json({ error: 'Error al registrar el usuario' })
+        if (error.code === 11000) {
+            return res.status(409).json({
+                mensaje: 'El DNI/NIE o el correo ya están asociados a una cuenta',
+            })
+        }
+        res.status(500).json({ mensaje: 'Error al registrar el usuario' })
     }
 })
 
@@ -104,12 +202,24 @@ router.post("/login", async (req, res) => {
       });
     }
 
+    // El rol de la sesión depende del identificador usado (REQ-011): el correo
+    // registrado como doctor da rol doctor y el DNI/NIE registrado como paciente
+    // da rol paciente. En otros casos se conserva el rol guardado en la cuenta.
+    const esCorreo = identificador.includes("@")
+    let rol = usuario.rol
+
+    if (esCorreo && await existeDoctorConCorreo(identificador)) {
+      rol = "doctor"
+    } else if (!esCorreo && await existePacienteConDni(identificador)) {
+      rol = "paciente"
+    }
+
     // Si las credenciales son correctas, generamos un token JWT.
     // Este token contiene información del usuario:
     // - id: identificador del usuario en MongoDB.
     // - dniusu: DNI del usuario.
     // - mailusu: correo electrónico.
-    // - rol: tipo de usuario (doctor o paciente).
+    // - rol: tipo de usuario (doctor, paciente o vacío).
     //
     // El token se firma utilizando la clave secreta JWT_SECRET
     // y tendrá una duración de 8 horas.
@@ -118,7 +228,7 @@ router.post("/login", async (req, res) => {
         id: usuario._id,
         dniusu: usuario.dniusu,
         mailusu: usuario.mailusu,
-        rol: usuario.rol,
+        rol,
       },
       JWT_SECRET,
       { expiresIn: "8h" }
@@ -130,15 +240,12 @@ router.post("/login", async (req, res) => {
     // - El DNI del usuario.
     // - El correo electrónico.
     // - El rol asignado.
-    //
-    // El cliente podrá utilizar el token para identificarse
-    // en futuras peticiones a rutas protegidas.
     return res.json({
       message: "Inicio de sesión correcto",
       token,
       dniusu: usuario.dniusu,
       mailusu: usuario.mailusu,
-      rol: usuario.rol,
+      rol,
     });
 
   } catch (error) {

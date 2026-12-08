@@ -17,34 +17,36 @@
         ☰
       </button>
 
-      <!-- max-[768px]:* aplica cambios responsive; :class muestra u oculta la lista con isOpen. -->
+      <!-- max-[768px]:* aplica cambios responsive; :class muestra u oculta la lista con isOpen.
+           Cada enlace cierra el menu movil despues de elegir una seccion. -->
       <ul
         :class="isOpen ? 'max-[768px]:flex' : 'max-[768px]:hidden'"
         class="menu-principal m-0 flex list-none gap-[1.5rem] p-0"
       >
         <li>
-          <RouterLink class="font-medium text-white no-underline transition-colors hover:text-[#ffe66d] focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#ffe66d] [&.router-link-active]:border-b-[0.2rem] [&.router-link-active]:border-[#ffe66d]" to="/">Inicio</RouterLink>
+          <RouterLink class="font-medium text-white no-underline transition-colors hover:text-[#ffe66d] focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#ffe66d] [&.router-link-active]:border-b-[0.2rem] [&.router-link-active]:border-[#ffe66d]" to="/" @click="pecharMenuMovil">Inicio</RouterLink>
         </li>
         <li>
           <RouterLink
             class="font-medium text-white no-underline transition-colors hover:text-[#ffe66d] focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#ffe66d] [&.router-link-active]:border-b-[0.2rem] [&.router-link-active]:border-[#ffe66d]"
             to="/servicios"
+            @click="pecharMenuMovil"
           >
             Servicios
           </RouterLink>
         </li>
         <li>
-          <RouterLink class="font-medium text-white no-underline transition-colors hover:text-[#ffe66d] focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#ffe66d] [&.router-link-active]:border-b-[0.2rem] [&.router-link-active]:border-[#ffe66d]" to="/xestionPacientes">Pacientes</RouterLink>
+          <RouterLink class="font-medium text-white no-underline transition-colors hover:text-[#ffe66d] focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#ffe66d] [&.router-link-active]:border-b-[0.2rem] [&.router-link-active]:border-[#ffe66d]" to="/xestionPacientes" @click="pecharMenuMovil">Pacientes</RouterLink>
         </li>
         <li>
-          <RouterLink class="font-medium text-white no-underline transition-colors hover:text-[#ffe66d] focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#ffe66d] [&.router-link-active]:border-b-[0.2rem] [&.router-link-active]:border-[#ffe66d]" to="/xestionDoctores">Doctores</RouterLink>
+          <RouterLink class="font-medium text-white no-underline transition-colors hover:text-[#ffe66d] focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#ffe66d] [&.router-link-active]:border-b-[0.2rem] [&.router-link-active]:border-[#ffe66d]" to="/xestionDoctores" @click="pecharMenuMovil">Doctores</RouterLink>
         </li>
         <li>
-          <RouterLink class="font-medium text-white no-underline transition-colors hover:text-[#ffe66d] focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#ffe66d] [&.router-link-active]:border-b-[0.2rem] [&.router-link-active]:border-[#ffe66d]" to="/citas">Citas</RouterLink>
+          <RouterLink class="font-medium text-white no-underline transition-colors hover:text-[#ffe66d] focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#ffe66d] [&.router-link-active]:border-b-[0.2rem] [&.router-link-active]:border-[#ffe66d]" to="/citas" @click="pecharMenuMovil">Citas</RouterLink>
         </li>
       </ul>
 
-      <!-- Icono de usuario: al pulsarlo despliega las pantallas de acceso y registro. -->
+      <!-- Icono de usuario: al pulsarlo despliega acceso, registro o la sesion abierta. -->
       <div ref="menuUsuario" class="relative">
         <button
           class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-white/40 bg-white/10 p-1.5 text-white transition-colors hover:bg-white/20"
@@ -69,25 +71,45 @@
           </svg>
         </button>
 
-        <!-- El desplegable se ancla al boton y se cierra al elegir una opcion. -->
+        <!-- Con sesion iniciada se muestra la cuenta y la opcion de cerrar sesion;
+             sin sesion se ofrecen las pantallas de registro y acceso. -->
         <div
           v-if="menuUsuarioAberto"
-          class="absolute right-0 top-[calc(100%+0.5rem)] z-20 min-w-[9rem] rounded-md border border-[#ddd] bg-white py-1 text-left shadow-[0_6px_18px_rgba(0,0,0,0.18)]"
+          class="absolute right-0 top-[calc(100%+0.5rem)] z-20 min-w-[11rem] rounded-md border border-[#ddd] bg-white py-1 text-left shadow-[0_6px_18px_rgba(0,0,0,0.18)]"
         >
-          <RouterLink
-            class="block px-3 py-1.5 text-sm leading-tight text-[#333] no-underline transition-colors hover:bg-[#f0f0f0] focus-visible:bg-[#f0f0f0] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#1b4965] [&.router-link-active]:bg-[#eef4f8] [&.router-link-active]:font-semibold"
-            to="/vista-registro"
-            @click="menuUsuarioAberto = false"
-          >
-            Registro
-          </RouterLink>
-          <RouterLink
-            class="block px-3 py-1.5 text-sm leading-tight text-[#333] no-underline transition-colors hover:bg-[#f0f0f0] focus-visible:bg-[#f0f0f0] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#1b4965] [&.router-link-active]:bg-[#eef4f8] [&.router-link-active]:font-semibold"
-            to="/vista-acceso"
-            @click="menuUsuarioAberto = false"
-          >
-            Acceso
-          </RouterLink>
+          <template v-if="authStore.estaAutenticado">
+            <div class="border-b border-[#eee] px-3 py-2">
+              <p class="m-0 text-sm leading-tight font-semibold text-[#333]">
+                {{ authStore.mailusu || authStore.dniusu }}
+              </p>
+              <p class="m-0 text-xs leading-tight text-[#6b7780]">
+                Rol: {{ etiquetaRol }}
+              </p>
+            </div>
+            <button
+              class="block w-full cursor-pointer border-0 bg-transparent px-3 py-1.5 text-left text-sm leading-tight text-[#333] transition-colors hover:bg-[#f0f0f0] focus-visible:bg-[#f0f0f0] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#1b4965]"
+              type="button"
+              @click="cerrarSesion"
+            >
+              Cerrar sesión
+            </button>
+          </template>
+          <template v-else>
+            <RouterLink
+              class="block px-3 py-1.5 text-sm leading-tight text-[#333] no-underline transition-colors hover:bg-[#f0f0f0] focus-visible:bg-[#f0f0f0] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#1b4965] [&.router-link-active]:bg-[#eef4f8] [&.router-link-active]:font-semibold"
+              to="/vista-registro"
+              @click="menuUsuarioAberto = false"
+            >
+              Registro
+            </RouterLink>
+            <RouterLink
+              class="block px-3 py-1.5 text-sm leading-tight text-[#333] no-underline transition-colors hover:bg-[#f0f0f0] focus-visible:bg-[#f0f0f0] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#1b4965] [&.router-link-active]:bg-[#eef4f8] [&.router-link-active]:font-semibold"
+              to="/vista-acceso"
+              @click="menuUsuarioAberto = false"
+            >
+              Acceso
+            </RouterLink>
+          </template>
         </div>
       </div>
     </div>
@@ -95,7 +117,13 @@
 </template>
 
 <script setup>
-import { onBeforeUnmount, onMounted, ref } from "vue"
+import { computed, onBeforeUnmount, onMounted, ref } from "vue"
+import { useRouter } from "vue-router"
+import { useAuthStore } from "../store/authStore"
+
+const router = useRouter()
+// Sesion guardada en el navegador: decide si el menu muestra acceso o salida.
+const authStore = useAuthStore()
 
 // Controla la visibilidad del menu movil y se enlaza al boton y a la lista de enlaces.
 const isOpen = ref(false)
@@ -103,6 +131,29 @@ const isOpen = ref(false)
 const menuUsuarioAberto = ref(false)
 // Referencia al contenedor del desplegable para detectar clics fuera de el.
 const menuUsuario = ref(null)
+
+// Texto legible del rol guardado en la sesion; una cuenta sin coincidencia no tiene rol.
+const etiquetaRol = computed(() => {
+  const etiquetas = {
+    admin: "Administrador",
+    doctor: "Doctor",
+    paciente: "Paciente",
+  }
+
+  return etiquetas[authStore.rol] ?? "Sin clasificar"
+})
+
+// Cierra el menu movil despues de elegir una seccion.
+function pecharMenuMovil() {
+  isOpen.value = false
+}
+
+// Borra la sesion del estado y del navegador y vuelve a la portada.
+async function cerrarSesion() {
+  authStore.logout()
+  menuUsuarioAberto.value = false
+  await router.push("/")
+}
 
 // Cierra el desplegable cuando se pulsa en cualquier otro punto de la pagina.
 function pecharMenuUsuario(event) {

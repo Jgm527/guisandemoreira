@@ -88,8 +88,8 @@ router.get("/", async (req, res) => {
             filtros.doctorId = req.query.doctorId
         }
 
-        // lean() devuelve objetos simples y prioriza las proximas citas.
-        const citas = await Cita.find(filtros).sort({ fecha: 1, hora: 1 }).lean()
+        // lean() devuelve objetos simples y ordena de la cita mas reciente a la mas antigua.
+        const citas = await Cita.find(filtros).sort({ fecha: -1, hora: -1 }).lean()
         res.json(citas)
     } catch (error) {
         if (error.name === "CastError") {

@@ -53,38 +53,38 @@
 // Al anadir un servicio basta con otro objeto; el template no se toca.
 const servicios = [
   {
-    titulo: 'Medicina General y Consultas',
-    descripcion: 'Atención médica cercana para revisiones, prevención y seguimiento de tu salud.',
+    titulo: 'Oftalmología',
+    descripcion: 'Revisión de la vista y tratamiento de los problemas oculares.',
     imagen: '/assets/images/01.MedGen.jpg',
     textoAlternativo: 'Atención de medicina general'
   },
   {
-    titulo: 'Laboratorio y Análisis Clínicos',
-    descripcion: 'Pruebas clínicas y análisis para ayudar a evaluar y cuidar tu estado de salud.',
+    titulo: 'Pediatría',
+    descripcion: 'Atención médica para el crecimiento y la salud de los niños.',
     imagen: '/assets/images/02LabAnalisis.jpg',
     textoAlternativo: 'Material para análisis clínicos'
   },
   {
-    titulo: 'Odontología y Salud Bucodental',
-    descripcion: 'Cuidados dentales y prevención para mantener una sonrisa sana.',
+    titulo: 'Cardiología',
+    descripcion: 'Prevención, diagnóstico y seguimiento de las enfermedades del corazón.',
     imagen: '/assets/images/03.OdonBuc.jpg',
     textoAlternativo: 'Atención odontológica'
   },
   {
-    titulo: 'Fisioterapia y Rehabilitación',
-    descripcion: 'Tratamientos personalizados para recuperar movilidad y mejorar tu bienestar.',
+    titulo: 'Dermatología',
+    descripcion: 'Cuidado de la piel, el cabello y las uñas.',
     imagen: '/assets/images/04.FisioRehab.jpg',
     textoAlternativo: 'Sesión de fisioterapia y rehabilitación'
   },
   {
-    titulo: 'Pediatría y Atención Infantil',
-    descripcion: 'Acompañamiento médico para el crecimiento y la salud de los más pequeños.',
+    titulo: 'Traumatología',
+    descripcion: 'Tratamiento de lesiones de huesos, músculos y articulaciones.',
     imagen: '/assets/images/05.PedAtInf.webp',
     textoAlternativo: 'Atención pediátrica infantil'
   },
   {
-    titulo: 'Diagnóstico por Imagen y Ecografías',
-    descripcion: 'Estudios de imagen y ecografías como apoyo para un diagnóstico preciso.',
+    titulo: 'Neurología',
+    descripcion: 'Diagnóstico y seguimiento de los trastornos del sistema nervioso.',
     imagen: '/assets/images/06.DiagImgEco.jpg',
     textoAlternativo: 'Equipo de diagnóstico por imagen'
   }

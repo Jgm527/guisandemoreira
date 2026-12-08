@@ -33,7 +33,7 @@
               :class="{ incorrecto: hayError('dni') || errorDniServidor }"
               class="centrado"
               type="text"
-              pattern="[0-9]{8}[A-Za-z]"
+              pattern="(?:[0-9]{8}|[XYZxyz][0-9]{7})[A-Za-z]"
               required
               @input="errorDniServidor = false"
               @blur="sanitizarDni"
@@ -89,16 +89,15 @@
         </div>
 
         <div class="campo campo-correo">
-          <label>Correo:</label>
+          <label>Correo (opcional):</label>
           <input
             v-model="novoPaciente.mailpac"
-            :class="{ incorrecto: mailTocado && !validarMail(novoPaciente.mailpac) }"
+            :class="{ incorrecto: mailTocado && novoPaciente.mailpac !== '' && !validarMail(novoPaciente.mailpac) }"
             type="email"
-            required
             @input="mailTocado = true"
             @blur="sanitizarMail"
           />
-          <small v-if="mailTocado && !validarMail(novoPaciente.mailpac)" class="erro-mail">
+          <small v-if="mailTocado && novoPaciente.mailpac !== '' && !validarMail(novoPaciente.mailpac)" class="erro-mail">
             Introduce un correo electrónico válido.
           </small>
         </div>
@@ -131,7 +130,7 @@
       <div class="fila">
         <div class="campo campo-direccion">
           <label>Dirección:</label>
-          <input v-model="novoPaciente.dirpac" type="text" required />
+          <input v-model="novoPaciente.dirpac" type="text" />
         </div>
 
         <div class="campo campo-provincia">
@@ -139,7 +138,6 @@
 
           <select
             v-model="novoPaciente.propac"
-            required
             @change="cargarMunicipios"
           >
             <option value="">-- Escolle unha provincia --</option>
@@ -156,7 +154,7 @@
         <div class="campo campo-provincia">
           <label>Municipio:</label>
 
-          <select id="municipio" v-model="novoPaciente.munipac" required>
+          <select id="municipio" v-model="novoPaciente.munipac">
             <option value="">-- Escolle un municipio --</option>
             <option
               v-for="municipio in municipios"
@@ -435,7 +433,7 @@ async function guardarPaciente() {
   sanitizarDni();
   novoPaciente.mailpac = novoPaciente.mailpac.trim();
   mailTocado.value = true;
-  if (!validarMail(novoPaciente.mailpac)) {
+  if (novoPaciente.mailpac !== "" && !validarMail(novoPaciente.mailpac)) {
     alertaError("Introduce un correo electrónico válido.", "Datos no válidos");
     return;
   }
@@ -640,13 +638,15 @@ function sanitizarMail() {
 // Comprueba un formato basico de correo en cliente para dar feedback inmediato;
 // la validacion del servidor sigue siendo necesaria.
 function validarMail(mail) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(mail ?? "").trim());
+  // El correo es opcional: un valor vacio no es un error.
+  const correo = String(mail ?? "").trim();
+  return correo === "" || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(correo);
 }
 
 // Comprueba primero la estructura del DNI y despues calcula su letra de control.
 function esDniCorrecto() {
   // regex comprueba que tenga ocho numeros y una letra mayuscula antes del calculo.
-  const regex = /^\d{8}[A-Z]$/;
+  const regex = /^(?:\d{8}|[XYZ]\d{7})[A-Z]$/;
 
   if (!regex.test(novoPaciente.dnipac)) {
     return false;
@@ -656,7 +656,12 @@ function esDniCorrecto() {
   const letras = "TRWAGMYFPDXBNJZSQVHLCKE";
 
   // Parte numerica del DNI usada para obtener el resto de control.
-  const numero = parseInt(novoPaciente.dnipac.substring(0, 8));
+  const numero = parseInt(
+    novoPaciente.dnipac
+      .replace(/^X/, "0")
+      .replace(/^Y/, "1")
+      .replace(/^Z/, "2")
+  );
 
   // Posicion de la letra correcta en la tabla anterior.
   const resto = numero % 23;
@@ -723,6 +728,8 @@ async function buscarPaciente() {
     // La busqueda tambien establece la seleccion global que necesita la pestaña de citas.
     seleccionarPaciente(paciente);
     Object.assign(novoPaciente, paciente);
+    // El _id del documento no forma parte del formulario y no se envia al guardar.
+    delete novoPaciente._id;
     pacienteEditandoId.value = String(paciente._id ?? "");
     movilDuplicado.value = false;
     errorMovil.value = "";

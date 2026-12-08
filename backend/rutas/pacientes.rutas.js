@@ -4,6 +4,38 @@ import Paciente from "../modelos/Paciente.js"
 // Agrupa las operaciones HTTP disponibles para pacientes.
 const router = express.Router()
 
+// Letras de control del DNI/NIE, iguales que las que usa el formulario.
+const LETRAS_DNI = "TRWAGMYFPDXBNJZSQVHLCKE"
+
+// Acepta DNI (8 numeros + letra) y NIE (X/Y/Z + 7 numeros + letra) con letra correcta.
+function validarDniNie(valor) {
+    const limpio = String(valor ?? "").trim().toUpperCase()
+
+    if (/^\d{8}[A-Z]$/.test(limpio)) {
+        return limpio.charAt(8) === LETRAS_DNI[Number(limpio.slice(0, 8)) % 23]
+    }
+
+    if (/^[XYZ]\d{7}[A-Z]$/.test(limpio)) {
+        const numero = Number(
+            limpio
+                .replace(/^X/, "0")
+                .replace(/^Y/, "1")
+                .replace(/^Z/, "2")
+                .slice(0, 8)
+        )
+
+        return limpio.charAt(8) === LETRAS_DNI[numero % 23]
+    }
+
+    return false
+}
+
+// El correo es opcional: vacio es valido; si hay texto, debe tener formato de correo.
+function validarMail(valor) {
+    const correo = String(valor ?? "").trim()
+    return correo === "" || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(correo)
+}
+
 // GET /api/pacientes: lista pacientes y mantiene compatibilidad con el campo antiguo nompac.
 router.get("/", async (req, res) => {
     try {
@@ -27,6 +59,18 @@ router.post("/", async (req, res) => {
         const dnipac = String(req.body.dnipac ?? "").trim().toUpperCase();
         // Quita espacios del numero antes de validar el formato nacional admitido.
         const movilpac = String(req.body.movilpac ?? "").replace(/\s+/g, "");
+
+        if (!validarDniNie(dnipac)) {
+            return res.status(400).json({
+                mensaje: "El DNI/NIE no es válido"
+            })
+        }
+
+        if (!validarMail(req.body.mailpac)) {
+            return res.status(400).json({
+                mensaje: "El correo electrónico no es válido"
+            })
+        }
 
         if (!/^[67]\d{8}$/.test(movilpac)) {
             return res.status(400).json({
@@ -89,6 +133,24 @@ router.delete("/:dni", async (req, res) => {
 router.put("/:dni", async (req, res) => {
     try {
         const datosPaciente = { ...req.body };
+        // El _id lo asigna MongoDB y no se puede modificar en una actualizacion.
+        delete datosPaciente._id;
+        delete datosPaciente.__v;
+
+        if (datosPaciente.dnipac !== undefined) {
+            datosPaciente.dnipac = String(datosPaciente.dnipac).trim().toUpperCase();
+            if (!validarDniNie(datosPaciente.dnipac)) {
+                return res.status(400).json({
+                    mensaje: "El DNI/NIE no es válido"
+                })
+            }
+        }
+
+        if (datosPaciente.mailpac !== undefined && !validarMail(datosPaciente.mailpac)) {
+            return res.status(400).json({
+                mensaje: "El correo electrónico no es válido"
+            })
+        }
         if (datosPaciente.movilpac !== undefined) {
             datosPaciente.movilpac = String(datosPaciente.movilpac).replace(/\s+/g, "");
             if (!/^[67]\d{8}$/.test(datosPaciente.movilpac)) {
