@@ -27,3 +27,12 @@ export async function loginUsuario({usuario, password}) {
         throw error
     }
 }
+
+export async function registroMedico(movildoc, maildoc, password) {
+    const response = await axios.post(`${API_URL}registro-medico`, {
+        movildoc,
+        maildoc,
+        password
+    })
+    return response.data
+}

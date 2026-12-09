@@ -198,6 +198,13 @@
           Iniciar sesión
         </RouterLink>
       </p>
+
+      <p class="acceso-enlaces">
+        <span>¿Es médico y aún no tiene contraseña?</span>
+        <RouterLink class="acceso-enlace" to="/vista-activacion-medico">
+          Activar cuenta
+        </RouterLink>
+      </p>
     </form>
   </section>
 </template>

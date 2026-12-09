@@ -3,6 +3,22 @@
   <section class="xestion-doctores">
     <h4>💊 Xestión de doctores</h4>
 
+    <div v-if="authStore.esDoctor" class="ficha-doctor">
+      <h4>👨‍⚕ Os meus datos</h4>
+      <p v-if="cargandoFicha" class="lista-vacia">Cargando ficha...</p>
+      <p v-else-if="errorFicha" class="mensaxe-erro" role="alert">{{ errorFicha }}</p>
+      <dl v-else-if="miDoctor">
+        <dt>Nome</dt><dd>{{ miDoctor.nomedoc || "—" }}</dd>
+        <dt>Apelidos</dt><dd>{{ miDoctor.apeldoc || "—" }}</dd>
+        <dt>Correo</dt><dd>{{ miDoctor.maildoc || "—" }}</dd>
+        <dt>Móbil</dt><dd>{{ miDoctor.movildoc || "—" }}</dd>
+        <dt>Especialidade</dt><dd>{{ miDoctor.espedoc || "—" }}</dd>
+        <dt>Colexiado</dt><dd>{{ miDoctor.coledoc || "—" }}</dd>
+      </dl>
+    </div>
+
+    <div v-else>
+
     <!-- El submit llama a guardarDoctor(); editando determina si crea o modifica. -->
     <form @submit.prevent="guardarDoctor">
       <!-- v-model sincroniza controles con novoDoctor, definido como objeto reactive en el script. -->
@@ -199,12 +215,20 @@
             <th>Móbil</th>
             <th>Correo</th>
             <th>Especialidade</th>
-            <th>Selección</th>
             <th>Accións</th>
           </tr>
         </thead>
         <tbody>
-          <tr v-for="doctor in doctoresFiltrados" :key="doctor._id">
+          <tr
+            v-for="doctor in doctoresFiltrados"
+            :key="doctor._id"
+            :class="{ 'fila-seleccionada': doctorStore.idDoctor === doctor._id }"
+            :aria-selected="doctorStore.idDoctor === doctor._id"
+            tabindex="0"
+            @click="seleccionarDoctor(doctor)"
+            @keydown.enter.self="seleccionarDoctor(doctor)"
+            @keydown.space.self.prevent="seleccionarDoctor(doctor)"
+          >
             <td class="centrado">{{ doctor._id }}</td>
             <td>{{ doctor.nomedoc }}</td>
             <td>{{ doctor.apeldoc }}</td>
@@ -212,26 +236,12 @@
             <td>{{ doctor.movildoc }}</td>
             <td>{{ doctor.maildoc || "—" }}</td>
             <td>{{ doctor.espedoc }}</td>
-            <td class="centrado">
-              <button
-                class="btn-seleccion"
-                type="button"
-                title="Seleccionar"
-                aria-label="Seleccionar"
-                :aria-pressed="doctorStore.idDoctor === doctor._id"
-                :class="{ seleccionado: doctorStore.idDoctor === doctor._id }"
-                @click="seleccionarDoctor(doctor)"
-              >
-                <span class="indicador-seleccion" aria-hidden="true"></span>
-                <span>{{ doctorStore.idDoctor === doctor._id ? "Seleccionado" : "Seleccionar" }}</span>
-              </button>
-            </td>
             <!-- Los eventos reciben el doctor actual para editarlo o eliminarlo. -->
             <td class="celda-acciones">
-              <button class="btn-accion" type="button" title="Editar" @click="editarDoctor(doctor)">
+              <button class="btn-accion" type="button" title="Editar" @click.stop="editarDoctor(doctor)">
                 ✏️
               </button>
-              <button class="btn-accion" type="button" title="Eliminar" @click="eliminarDoctor(doctor)">
+              <button class="btn-accion" type="button" title="Eliminar" @click.stop="eliminarDoctor(doctor)">
                 🗑️
               </button>
             </td>
@@ -242,6 +252,7 @@
     <p v-else class="lista-vacia">
       {{ filtroEspecialidade ? "Non hai doctores desa especialidade." : "Non hai doctores cargados." }}
     </p>
+    </div>
   </section>
 </template>
 
@@ -253,9 +264,11 @@ import {
   deleteDoctor,
   getDoctores,
   getDoctorByMovil,
+  getMiDoctor,
   modifyDoctor,
   saveDoctor,
 } from "../api/doctores.js";
+import { useAuthStore } from "../store/authStore.js";
 // Catalogo que alimenta el selector de especialidades.
 import { obtenerEspecialidades } from "../api/especialidades.js";
 // Store compartido con la pantalla de citas.
@@ -282,6 +295,10 @@ const doctorVacio = () => ({
 const doctores = ref([]);
 const especialidades = ref([]);
 const doctorStore = useDoctorStore();
+const authStore = useAuthStore();
+const miDoctor = ref(null);
+const cargandoFicha = ref(false);
+const errorFicha = ref("");
 // Especialidad elegida en el filtro del listado; vacia significa "todas".
 const filtroEspecialidade = ref("");
 // Lista visible: aplica el filtro por especialidad sin tocar el listado completo.
@@ -311,6 +328,17 @@ const mailInvalido = computed(
 
 // Carga los doctores y las especialidades cuando Vue termina de montar la pantalla.
 onMounted(async () => {
+  if (authStore.esDoctor) {
+    cargandoFicha.value = true
+    try {
+      miDoctor.value = await getMiDoctor()
+    } catch (error) {
+      errorFicha.value = mensaxeDoErro(error, "Non foi posible cargar a túa ficha.")
+    } finally {
+      cargandoFicha.value = false
+    }
+    return
+  }
   doctores.value = await cargarDoctores();
   especialidades.value = await cargarEspecialidades();
 });

@@ -10,6 +10,7 @@ import pacientesRutas from './rutas/pacientes.rutas.js'
 import doctoresRutas from './rutas/doctores.rutas.js'
 import citasRutas from './rutas/citas.rutas.js'
 import authRutas from './rutas/usuarios.rutas.js'
+import empleoRutas from './rutas/empleo.rutas.js'
 
 // Puerto HTTP en el que escucha Express; si no se define, se usa el valor habitual 3000.
 const PORT = process.env.PORT || 3000;
@@ -35,6 +36,7 @@ app.use("/api/pacientes", requireDatabase, pacientesRutas);
 app.use("/api/doctores", requireDatabase, doctoresRutas);
 app.use("/api/citas", requireDatabase, citasRutas);
 app.use("/api/auth", authRutas);
+app.use("/api/empleo", requireDatabase, empleoRutas);
 
 // Los catalogos JSON son estaticos y pueden servirse aunque MongoDB no este disponible.
 app.get("/api/municipios", (req, res) => {
@@ -66,9 +68,8 @@ async function crearAdmin() {
 
 async function iniciaServer() {
   try {
-    mongoose.connect(MONGO_URI)
-    .then(() => console.log("Conectado a mongoDB"))
-    .catch((error) => console.error("Error de conexión a MongoDB:", error));
+    await mongoose.connect(MONGO_URI)
+    console.log("Conectado a mongoDB")
     await crearAdmin()
   } catch (error) {
     console.warn("Error al conectar a MongoDB:", error);

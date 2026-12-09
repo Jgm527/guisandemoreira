@@ -2,9 +2,11 @@ import express from "express"
 import Cita from "../modelos/Cita.js"
 import Doctor from "../modelos/Doctor.js"
 import Paciente from "../modelos/Paciente.js"
+import { autenticar, permitirRoles } from "../middleware/autenticacion.js"
 
 // Router independiente: server.js lo monta bajo /api/citas.
 const router = express.Router()
+router.use(autenticar, permitirRoles("admin", "doctor"))
 
 // Lista blanca de propiedades que se aceptan al crear o editar una cita.
 const camposCita = [

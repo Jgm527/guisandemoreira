@@ -4,7 +4,7 @@ const UsuarioSchema = new mongoose.Schema(
     {
         // Cada cuenta tiene un DNI/NIE y un correo propios: los índices únicos
         // impiden reutilizar cualquiera de los dos identificadores (REQ-009).
-        dniusu: {type: String, required: true, unique: true},
+        dniusu: { type: String, required: false, unique: true, sparse: true },
         mailusu: {type: String, required: true, unique: true},
         passusu: {type: String, required: true, default: ""},
         // El rol puede quedar vacío cuando la cuenta no coincide con un doctor

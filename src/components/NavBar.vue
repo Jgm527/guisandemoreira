@@ -35,14 +35,17 @@
             Servicios
           </RouterLink>
         </li>
-        <li>
+        <li v-if="authStore.estaAutenticado && ['admin', 'doctor'].includes(authStore.rol)">
           <RouterLink class="font-medium text-white no-underline transition-colors hover:text-[#ffe66d] focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#ffe66d] [&.router-link-active]:border-b-[0.2rem] [&.router-link-active]:border-[#ffe66d]" to="/xestionPacientes" @click="pecharMenuMovil">Pacientes</RouterLink>
         </li>
-        <li>
+        <li v-if="authStore.estaAutenticado && ['admin', 'doctor'].includes(authStore.rol)">
           <RouterLink class="font-medium text-white no-underline transition-colors hover:text-[#ffe66d] focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#ffe66d] [&.router-link-active]:border-b-[0.2rem] [&.router-link-active]:border-[#ffe66d]" to="/xestionDoctores" @click="pecharMenuMovil">Doctores</RouterLink>
         </li>
-        <li>
+        <li v-if="authStore.estaAutenticado && ['admin', 'doctor'].includes(authStore.rol)">
           <RouterLink class="font-medium text-white no-underline transition-colors hover:text-[#ffe66d] focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#ffe66d] [&.router-link-active]:border-b-[0.2rem] [&.router-link-active]:border-[#ffe66d]" to="/citas" @click="pecharMenuMovil">Citas</RouterLink>
+        </li>
+        <li>
+          <RouterLink class="font-medium text-white no-underline transition-colors hover:text-[#ffe66d] focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#ffe66d] [&.router-link-active]:border-b-[0.2rem] [&.router-link-active]:border-[#ffe66d]" to="/empleo" @click="pecharMenuMovil">Empleo</RouterLink>
         </li>
       </ul>
 
@@ -80,7 +83,7 @@
           <template v-if="authStore.estaAutenticado">
             <div class="border-b border-[#eee] px-3 py-2">
               <p class="m-0 text-sm leading-tight font-semibold text-[#333]">
-                {{ authStore.mailusu || authStore.dniusu }}
+                {{ authStore.nombreCompleto || authStore.mailusu || authStore.dniusu }}
               </p>
               <p class="m-0 text-xs leading-tight text-[#6b7780]">
                 Rol: {{ etiquetaRol }}

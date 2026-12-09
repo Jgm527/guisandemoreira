@@ -87,11 +87,11 @@
   }
 
   .xestion-pacientes .dni-acciones {
-    @apply grid grid-rows-[repeat(2,1.3rem)] gap-[0.15rem];
+    @apply flex shrink-0;
   }
 
   .xestion-pacientes .dni-acciones button {
-    @apply box-border h-[1.3rem] min-w-[1.3rem] w-[1.3rem] cursor-pointer rounded border border-[var(--color-borde)] bg-white p-0;
+    @apply box-border h-[2.75rem] min-w-[2.75rem] w-[2.75rem] cursor-pointer rounded border border-[var(--color-borde)] bg-white p-0;
   }
 
   .xestion-pacientes .dni-acciones button:hover {
@@ -123,7 +123,19 @@
   }
 
   .xestion-pacientes .btn-guardar {
-    @apply mx-auto block cursor-pointer rounded border-0 bg-[#1b4965] px-4 py-2 font-semibold text-white transition-colors duration-200;
+    @apply cursor-pointer rounded border-0 bg-[#1b4965] px-4 py-2 font-semibold text-white transition-colors duration-200;
+  }
+
+  .xestion-pacientes .acciones-formulario {
+    @apply flex justify-center gap-3;
+  }
+
+  .xestion-pacientes .btn-limpiar {
+    @apply cursor-pointer rounded border border-[var(--color-borde)] bg-white px-4 py-2 font-medium text-[#4a5d66] transition-colors duration-200;
+  }
+
+  .xestion-pacientes .btn-limpiar:hover {
+    @apply bg-[#f0f0f0];
   }
 
   .xestion-pacientes .btn-guardar:hover {
@@ -162,32 +174,28 @@
     @apply bg-[#f8f9fa];
   }
 
+  .xestion-pacientes tbody tr,
+  .xestion-doctores tbody tr {
+    @apply cursor-pointer transition-colors duration-150;
+  }
+
+  .xestion-pacientes tbody tr.fila-seleccionada,
+  .xestion-doctores tbody tr.fila-seleccionada {
+    @apply bg-[#edf4f6];
+  }
+
+  .xestion-pacientes tbody tr.fila-seleccionada > td:first-child,
+  .xestion-doctores tbody tr.fila-seleccionada > td:first-child {
+    box-shadow: inset 3px 0 0 #1b4965;
+  }
+
+  .xestion-pacientes tbody tr:focus-visible,
+  .xestion-doctores tbody tr:focus-visible {
+    @apply outline-2 outline-offset-[-2px] outline-[#1b4965];
+  }
+
   .xestion-pacientes .btn-accion {
     @apply mx-1 cursor-pointer rounded border-2 border-[var(--color-borde)] bg-transparent px-3 py-2 text-base transition-colors duration-200;
-  }
-
-  .xestion-pacientes .btn-seleccion,
-  .xestion-doctores .btn-seleccion {
-    @apply inline-flex cursor-pointer items-center gap-2 whitespace-nowrap rounded border border-[#b8c8d0] bg-white px-2.5 py-1.5 text-xs text-[#4a5d66] transition-colors duration-200;
-  }
-
-  .xestion-pacientes .btn-seleccion:hover,
-  .xestion-doctores .btn-seleccion:hover {
-    @apply border-[#1b4965] bg-[#f4f8f9] text-[#1b4965];
-  }
-
-  .xestion-pacientes .btn-seleccion.seleccionado,
-  .xestion-doctores .btn-seleccion.seleccionado {
-    @apply border-[#1b4965] bg-[#edf4f6] text-[#1b4965];
-  }
-
-  .indicador-seleccion {
-    @apply h-2.5 w-2.5 shrink-0 rounded-full border border-[#98aab3] bg-white;
-  }
-
-  .btn-seleccion.seleccionado .indicador-seleccion {
-    @apply border-[#1b4965] bg-[#1b4965];
-    box-shadow: inset 0 0 0 2px white;
   }
 
   .xestion-pacientes .btn-accion:hover,

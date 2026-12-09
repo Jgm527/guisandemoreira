@@ -1,5 +1,6 @@
 import express from "express"
 import Paciente from "../modelos/Paciente.js"
+import { autenticar, permitirRoles } from "../middleware/autenticacion.js"
 
 // Agrupa las operaciones HTTP disponibles para pacientes.
 const router = express.Router()
@@ -37,7 +38,7 @@ function validarMail(valor) {
 }
 
 // GET /api/pacientes: lista pacientes y mantiene compatibilidad con el campo antiguo nompac.
-router.get("/", async (req, res) => {
+router.get("/", autenticar, permitirRoles("admin", "doctor"), async (req, res) => {
     try {
         // Lista simple que luego se adapta para mantener compatibilidad con registros antiguos.
         const pacientes = await Paciente.find().lean()
@@ -52,7 +53,7 @@ router.get("/", async (req, res) => {
 })
 
 // POST /api/pacientes: normaliza DNI y movil, comprueba duplicados y crea el paciente.
-router.post("/", async (req, res) => {
+router.post("/", autenticar, permitirRoles("admin"), async (req, res) => {
     try {
         console.log("Datos recibidos:", req.body);
         // Canoniza el DNI para que mayusculas y espacios no creen duplicados distintos.
@@ -116,7 +117,7 @@ router.post("/", async (req, res) => {
 })
 
 // DELETE /api/pacientes/:dni: elimina el paciente usando su DNI como identificador publico.
-router.delete("/:dni", async (req, res) => {
+router.delete("/:dni", autenticar, permitirRoles("admin"), async (req, res) => {
     try {
         // Documento eliminado o null si ningun paciente coincide con el DNI recibido.
         const paciente = await Paciente.findOneAndDelete({ dnipac: req.params.dni });
@@ -130,7 +131,7 @@ router.delete("/:dni", async (req, res) => {
 });
 
 // PUT /api/pacientes/:dni: actualiza los campos de un paciente identificado por DNI.
-router.put("/:dni", async (req, res) => {
+router.put("/:dni", autenticar, permitirRoles("admin"), async (req, res) => {
     try {
         const datosPaciente = { ...req.body };
         // El _id lo asigna MongoDB y no se puede modificar en una actualizacion.
@@ -194,7 +195,7 @@ router.put("/:dni", async (req, res) => {
 });
 
 // GET /api/pacientes/:dni: devuelve un paciente o un 404 si no existe.
-router.get("/:dni", async (req, res) => {
+router.get("/:dni", autenticar, permitirRoles("admin", "doctor"), async (req, res) => {
     try {
         // Consulta individual convertida a objeto simple para formar la respuesta JSON.
         const paciente = await Paciente.findOne({ dnipac: req.params.dni }).lean();

@@ -9,12 +9,12 @@
     >
       <div class="citas-grid">
         <div class="citas-campo citas-campo-ancho">
-          <label for="usuario-acceso">Usuario:</label>
+          <label for="usuario-acceso">Usuario (DNI, correo ou móvil):</label>
           <input
             id="usuario-acceso"
             v-model.trim="usuario"
             type="text"
-            placeholder="Introduce tu usuario"
+            placeholder="Usuario (DNI, correo ou móvil)"
             autocomplete="username"
             required
           >
@@ -73,9 +73,9 @@
         <button
           class="citas-boton-principal"
           type="submit"
-          :disabled="!usuario || !contrasinal"
+          :disabled="cargando || !usuario || !contrasinal"
         >
-          Acceder
+          {{ cargando ? "Accedendo..." : "Acceder" }}
         </button>
       </div>
 
@@ -101,6 +101,13 @@
         </RouterLink>
       </p>
 
+      <p class="acceso-enlaces">
+        <span>¿Es médico y aún no tiene contraseña?</span>
+        <RouterLink class="acceso-enlace" to="/vista-activacion-medico">
+          Activar cuenta
+        </RouterLink>
+      </p>
+
       <p
         v-if="avisoRecuperacion"
         class="citas-aviso"
@@ -120,12 +127,13 @@
 
 <script setup>
 import { ref } from "vue";
-import { useRouter } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import { loginUsuario } from "../api/auth";
 import { useAuthStore } from "../store/authStore";
 
 // Datos del formulario y estado de visibilidad de la contraseña.
 const router = useRouter();
+const route = useRoute();
 const authStore = useAuthStore();
 
 const usuario = ref("");
@@ -140,7 +148,7 @@ async function handleSubmit() {
 
   const usuarioLimpio = usuario.value.trim();
   if (!usuarioLimpio || !contrasinal.value.trim()) {
-    mensaxe.value = "Debes indicar usuario (DNI ou correo) e contrasinal.";
+    mensaxe.value = "Debes indicar usuario (DNI, correo ou móvil) e contrasinal.";
     return;
   }
 
@@ -161,10 +169,12 @@ async function handleSubmit() {
       mailusu: data.mailusu,
       rol: data.rol || "",
       token: data.token,
+      doctor: data.doctor || null,
     });
 
     contrasinal.value = "";
-    await router.push("/");
+    const redirect = route.query.redirect
+    await router.push(typeof redirect === "string" && redirect.startsWith("/") ? redirect : "/");
   } catch (err) {
     mensaxe.value =
       err.response?.data?.message ||

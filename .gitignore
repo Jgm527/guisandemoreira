@@ -30,3 +30,6 @@ material/
 
 ./cloud-attachments
 .cloud-attachments/
+
+backend/empleo/*
+!backend/empleo/.gitkeep

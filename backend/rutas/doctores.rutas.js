@@ -1,14 +1,38 @@
 import express from "express"
 import Doctor from "../modelos/Doctor.js"
+import { autenticar, permitirRoles } from "../middleware/autenticacion.js"
 
 // Agrupa las operaciones HTTP disponibles para doctores.
 const router = express.Router()
 
+function escaparRegex(texto) {
+    return String(texto).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+}
+
+// El doctor autenticado solo obtiene su propia ficha, localizada por el correo del token.
+router.get("/me", autenticar, permitirRoles("doctor"), async (req, res) => {
+    try {
+        const correo = req.usuario.mailusu
+        if (!correo) {
+            return res.status(404).json({ mensaje: "Ficha de doctor no encontrada" })
+        }
+        const patron = new RegExp(`^${escaparRegex(correo)}$`, "i")
+        const doctor = await Doctor.findOne({ maildoc: patron }).select("-password")
+        if (!doctor) {
+            return res.status(404).json({ mensaje: "Ficha de doctor no encontrada" })
+        }
+        return res.json(doctor)
+    } catch (error) {
+        console.error("Error al obtener la ficha del doctor:", error)
+        return res.status(500).json({ mensaje: "Error al obtener la ficha del doctor" })
+    }
+})
+
 // GET /api/doctores: devuelve todos los doctores como objetos JavaScript simples.
-router.get("/", async (req, res) => {
+router.get("/", autenticar, permitirRoles("admin", "doctor"), async (req, res) => {
     try {
         // Lista de documentos simplificados para enviarlos en la respuesta JSON.
-        const doctores = await Doctor.find().lean()
+        const doctores = await Doctor.find().select("-password").lean()
         res.json(doctores)
     } catch (error) {
         res.status(500).json({ mensaje: ("Error al listar los doctores", error)})
@@ -16,7 +40,7 @@ router.get("/", async (req, res) => {
 })
 
 // POST /api/doctores: normaliza el movil y crea un documento validado por Mongoose.
-router.post("/", async (req, res) => {
+router.post("/", autenticar, permitirRoles("admin"), async (req, res) => {
     try {
         // Copia el cuerpo para no mutar req.body y quita espacios del numero de contacto.
         const datosDoctor = {
@@ -41,7 +65,8 @@ router.post("/", async (req, res) => {
         // Documento persistido que se devuelve al cliente con estado HTTP 201.
         const nuevoDoctor = await doctor.save()
 
-        res.status(201).json(nuevoDoctor)
+        const { password: _, ...datos } = nuevoDoctor.toObject()
+        res.status(201).json(datos)
         
     } catch (error) {
         if (error.code === 11000) {
@@ -59,7 +84,7 @@ router.post("/", async (req, res) => {
 })
 
 // DELETE /api/doctores/:id: busca por el identificador MongoDB del doctor.
-router.delete("/:id", async (req, res) => {
+router.delete("/:id", autenticar, permitirRoles("admin"), async (req, res) => {
     try {
         // Resultado de la busqueda y eliminacion por el _id del documento.
         const doctor = await Doctor.findByIdAndDelete(req.params.id);
@@ -73,7 +98,7 @@ router.delete("/:id", async (req, res) => {
 });
 
 // PUT /api/doctores/:id: actualiza los campos enviados del doctor.
-router.put("/:id", async (req, res) => {
+router.put("/:id", autenticar, permitirRoles("admin"), async (req, res) => {
     try {
         // Se trabaja sobre una copia para normalizar el movil sin alterar la peticion.
         const datosDoctor = { ...req.body };
@@ -105,7 +130,8 @@ router.put("/:id", async (req, res) => {
             return res.status(404).json({ mensaje: "Doctor no encontrado" });
         }
 
-        res.json(doctor);
+        const { password: _, ...datos } = doctor.toObject()
+        res.json(datos);
         
     } catch (error) {
         if (error.code === 11000) {
@@ -119,10 +145,10 @@ router.put("/:id", async (req, res) => {
 });
 
 // GET /api/doctores/:especialidad: filtra doctores por el nombre de especialidad.
-router.get("/:especialidad", async (req, res) => {
+router.get("/:especialidad", autenticar, permitirRoles("admin", "doctor"), async (req, res) => {
     try {
         // Lista de doctores cuya especialidad coincide con el segmento de la URL.
-        const doctores = await Doctor.find({ espedoc: req.params.especialidad });
+        const doctores = await Doctor.find({ espedoc: req.params.especialidad }).select("-password");
         res.json(doctores);
     } catch (error) {
         res.status(500).json({ mensaje: "Error al obtener los doctores", error });

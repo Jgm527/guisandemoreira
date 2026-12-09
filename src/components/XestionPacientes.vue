@@ -24,8 +24,7 @@
         <div class="campo campo-dni">
           <label>DNI/CIF:</label>
 
-          <!-- ref permite enfocar el DNI desde el script; :class calcula su estilo
-               y los botones ejecutan las funciones indicadas en @click. -->
+          <!-- ref permite enfocar el DNI desde el script; :class calcula su estilo. -->
           <div class="dni-control">
             <input
               ref="dniInput"
@@ -46,14 +45,6 @@
                 @click="buscarPaciente"
               >
                 🔎
-              </button>
-              <button
-                type="button"
-                title="Limpiar"
-                aria-label="Limpiar"
-                @click="limpiaFormpac"
-              >
-                🧹
               </button>
             </div>
           </div>
@@ -183,7 +174,7 @@
           </a>
         </label>
       </div>
-      <div>
+      <div class="acciones-formulario">
         <!-- :disabled impide enviar mientras falten los datos minimos o el consentimiento. -->
         <button
           type="submit"
@@ -196,7 +187,13 @@
         >
           Guardar
         </button>
-        
+        <button
+          class="btn-limpiar"
+          type="button"
+          @click="limpiaFormpac"
+        >
+          Limpiar
+        </button>
       </div>
     </form>
 
@@ -240,7 +237,16 @@
         </thead>
 
         <tbody>
-          <tr v-for="(u, index) in pacientes" :key="index">
+          <tr
+            v-for="(u, index) in pacientes"
+            :key="index"
+            :class="{ 'fila-seleccionada': pacienteStore.idPaciente === u._id }"
+            :aria-selected="pacienteStore.idPaciente === u._id"
+            tabindex="0"
+            @click="seleccionarPaciente(u)"
+            @keydown.enter.self="seleccionarPaciente(u)"
+            @keydown.space.self.prevent="seleccionarPaciente(u)"
+          >
             <td class="centrado">
               {{ index + 1 }}
             </td>
@@ -252,25 +258,11 @@
             <td>{{ u.mailpac }}</td>
             <td>{{ u.propac }}</td>
 
-            <!-- Seleccionar fija el paciente en Pinia; editar y eliminar gestionan la fila. -->
             <td class="centrado">
-              <button
-                class="btn-seleccion"
-                type="button"
-                title="Seleccionar"
-                aria-label="Seleccionar"
-                :aria-pressed="pacienteStore.idPaciente === u._id"
-                :class="{ seleccionado: pacienteStore.idPaciente === u._id }"
-                @click="seleccionarPaciente(u)"
-              >
-                <span class="indicador-seleccion" aria-hidden="true"></span>
-                <span>{{ pacienteStore.idPaciente === u._id ? "Seleccionado" : "Seleccionar" }}</span>
-              </button>
-
               <button
                 class="btn-accion"
                 title="Editar"
-                @click="editarPaciente(index)"
+                @click.stop="editarPaciente(index)"
               >
                 ✏️
               </button>
@@ -278,7 +270,7 @@
               <button
                 class="btn-accion"
                 title="Eliminar"
-                @click="eliminarPaciente(index)"
+                @click.stop="eliminarPaciente(index)"
               >
                 🗑️
               </button>

@@ -26,6 +26,7 @@ export const useAuthStore = defineStore("auth", {
       mailusu: sesion.mailusu || null,
       rol: sesion.rol || null,
       token: sesion.token || null,
+      doctor: sesion.doctor || null,
     };
   },
 
@@ -35,21 +36,26 @@ export const useAuthStore = defineStore("auth", {
     esAdmin: (state) => state.rol === "admin",
     esDoctor: (state) => state.rol === "doctor",
     esPaciente: (state) => state.rol === "paciente",
+    nombreCompleto: (state) => {
+      if (!state.doctor) return null
+      return [state.doctor.nomedoc, state.doctor.apeldoc].filter(Boolean).join(" ") || null
+    },
   },
 
   // Acciones para modificar los datos de autenticación.
   actions: {
 
     // Guarda los datos del usuario en el estado de Pinia y en localStorage.
-    setAuthData({ dniusu, mailusu, rol, token }) {
+    setAuthData({ dniusu, mailusu, rol, token, doctor = null }) {
       this.dniusu = dniusu;
       this.mailusu = mailusu;
       this.rol = rol;
       this.token = token;
+      this.doctor = doctor;
 
       localStorage.setItem(
         STORAGE_KEY,
-        JSON.stringify({ dniusu, mailusu, rol, token })
+        JSON.stringify({ dniusu, mailusu, rol, token, doctor })
       );
     },
 
@@ -59,6 +65,7 @@ export const useAuthStore = defineStore("auth", {
       this.mailusu = null;
       this.rol = null;
       this.token = null;
+      this.doctor = null;
 
       localStorage.removeItem(STORAGE_KEY);
     },
