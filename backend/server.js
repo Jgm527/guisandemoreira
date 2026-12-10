@@ -60,7 +60,8 @@ async function crearAdmin() {
       dniusu: "99999999R",
       mailusu: "admin@sanidadteis.es",
       passusu: passHash,
-      rol: "admin"
+      rol: "admin",
+      lopdpac: false
     });
     console.log("Usuario administrador creado.");
   }

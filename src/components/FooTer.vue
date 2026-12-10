@@ -7,6 +7,14 @@
     <ul class="m-0 flex list-none flex-wrap items-center justify-center gap-x-6 gap-y-1 p-0 text-[#f9d342]">
       <li>
         <router-link
+          to="/empleo"
+          class="text-[#f9d342] no-underline transition-colors hover:text-white focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#ffe66d]"
+        >
+          Empleo
+        </router-link>
+      </li>
+      <li>
+        <router-link
           to="/sobrenos"
           class="text-[#f9d342] no-underline transition-colors hover:text-white focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#ffe66d]"
         >

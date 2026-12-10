@@ -54,9 +54,13 @@ router.post("/registro", async (req, res) => {
     const dniusu = req.body.dniusu?.trim().toUpperCase()
     const mailusu = req.body.mailusu?.trim().toLowerCase()
     const passusu = req.body.passusu
+    const lopdpac = req.body.lopdpac
 
     if (!dniusu || !mailusu || !passusu) {
         return res.status(400).json({ mensaje: "Todos los campos son obligatorios" })
+    }
+    if (lopdpac !== true) {
+        return res.status(400).json({ mensaje: "Debes aceptar la Política de Privacidad y Confidencialidad" })
     }
     if (!validarDniNie(dniusu)) {
         return res.status(400).json({ mensaje: "El DNI/NIE no es válido" })
@@ -78,7 +82,7 @@ router.post("/registro", async (req, res) => {
 
         const rol = await calcularRol({ dniusu, mailusu })
         const passusuHash = await bcrypt.hash(passusu, 10)
-        await Usuario.create({ dniusu, mailusu, passusu: passusuHash, rol })
+        await Usuario.create({ dniusu, mailusu, passusu: passusuHash, rol, lopdpac: true })
         return res.status(201).json({ mensaje: "Usuario registrado exitosamente", rol })
     } catch (error) {
         console.error("Error al registrar el usuario:", error)
@@ -129,7 +133,7 @@ router.post("/registro-medico", async (req, res) => {
             usuarioExistente.rol = "doctor"
             await usuarioExistente.save()
         } else {
-            await Usuario.create({ mailusu: maildoc, passusu, rol: "doctor" })
+            await Usuario.create({ mailusu: maildoc, passusu, rol: "doctor", lopdpac: false })
         }
 
         return res.status(201).json({ mensaje: "Contraseña registrada correctamente. Ya puedes iniciar sesión." })

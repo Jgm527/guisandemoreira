@@ -13,7 +13,7 @@ Cada palabra rara en una o dos líneas, en orden alfabético.
 | **async / await** | Esperar a que termine algo que tarda (una petición) sin bloquear la página |
 | **axios** | Librería que hace las peticiones HTTP desde el navegador al backend |
 | **backend** | El programa del servidor (`backend/`): recibe peticiones, habla con Mongo y devuelve JSON |
-| **booleano** | Un valor que solo puede ser `true` o `false` (por ejemplo `lopdpac`) |
+| **booleano** | Un valor que solo puede ser `true` o `false` (por ejemplo `lopdpac`, que registra la aceptación de privacidad en `Usuario`) |
 | **breakpoint** | Ancho a partir del cual cambia el diseño (`md:` = desde 768 px) |
 | **cascada** | Que un campo dependa de otro: provincia → municipios en `XestionPacientes.vue` |
 | **catch** | Ver `try / catch` |

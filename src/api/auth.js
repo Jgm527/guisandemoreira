@@ -2,12 +2,14 @@ import axios from "axios";
 
 const API_URL = "http://localhost:3000/api/auth/";
 
-export async function registroUsuario(dniusu, mailusu, passusu) {
+export async function registroUsuario(dniusu, mailusu, passusu, lopdpac) {
     try {
         const response = await axios.post(`${API_URL}registro`, {
             dniusu,
             mailusu,
-            passusu});
+            passusu,
+            lopdpac
+        });
         return response.data;
     } catch (error) {
         console.error("Error al registrar el usuario:", error);

@@ -44,9 +44,6 @@
         <li v-if="authStore.estaAutenticado && ['admin', 'doctor'].includes(authStore.rol)">
           <RouterLink class="font-medium text-white no-underline transition-colors hover:text-[#ffe66d] focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#ffe66d] [&.router-link-active]:border-b-[0.2rem] [&.router-link-active]:border-[#ffe66d]" to="/citas" @click="pecharMenuMovil">Citas</RouterLink>
         </li>
-        <li>
-          <RouterLink class="font-medium text-white no-underline transition-colors hover:text-[#ffe66d] focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#ffe66d] [&.router-link-active]:border-b-[0.2rem] [&.router-link-active]:border-[#ffe66d]" to="/empleo" @click="pecharMenuMovil">Empleo</RouterLink>
-        </li>
       </ul>
 
       <!-- Icono de usuario: al pulsarlo despliega acceso, registro o la sesion abierta. -->

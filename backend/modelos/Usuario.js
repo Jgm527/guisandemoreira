@@ -9,7 +9,9 @@ const UsuarioSchema = new mongoose.Schema(
         passusu: {type: String, required: true, default: ""},
         // El rol puede quedar vacío cuando la cuenta no coincide con un doctor
         // ni con un paciente (REQ-010).
-        rol: {type: String, enum: ["admin", "doctor", "paciente", ""], default: ""}
+        rol: {type: String, enum: ["admin", "doctor", "paciente", ""], default: ""},
+        // Solo queda en true cuando el usuario acepta la politica en el registro.
+        lopdpac: { type: Boolean, required: true, default: false }
     },
     {
         collection: "usuarios"

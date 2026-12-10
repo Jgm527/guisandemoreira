@@ -70,14 +70,6 @@
     @apply font-medium;
   }
 
-  .xestion-pacientes .consentimiento-privacidad {
-    @apply flex justify-center text-center;
-  }
-
-  .xestion-pacientes .consentimiento-privacidad label {
-    @apply inline-flex flex-wrap items-center justify-center gap-1;
-  }
-
   .xestion-pacientes .dni-control {
     @apply flex min-w-0 gap-[0.35rem];
   }

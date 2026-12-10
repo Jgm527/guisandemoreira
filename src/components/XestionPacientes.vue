@@ -158,32 +158,15 @@
         </div>
       </div>
 
-      <div class="consentimiento-privacidad">
-        <label>
-          <input
-            v-model="novoPaciente.lopdpac"
-            type="checkbox"
-          >
-          Aceptar la
-          <a
-            :href="$router.resolve({ name: 'PoliticaPrivacidad' }).href"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Política de Privacidad y Confidencialidad
-          </a>
-        </label>
-      </div>
       <div class="acciones-formulario">
-        <!-- :disabled impide enviar mientras falten los datos minimos o el consentimiento. -->
+        <!-- :disabled impide enviar mientras falten los datos minimos. -->
         <button
           type="submit"
           class="btn-guardar"
           :disabled="novoPaciente.dnipac === '' ||
             novoPaciente.nomepac === '' ||
             novoPaciente.apelpac === '' ||
-            novoPaciente.movilpac === '' ||
-            !novoPaciente.lopdpac"
+            novoPaciente.movilpac === ''"
         >
           Guardar
         </button>
@@ -339,7 +322,6 @@ const novoPaciente = reactive({
   dirpac: "",
   propac: "",
   munipac: "",
-  lopdpac: false,
 });
 
 // Catalogos independientes: provincia elegida y municipios que le corresponden.
@@ -684,8 +666,7 @@ function dniDuplicado() {
   );
 }
 
-// Vacía el formulario conservando el tipo de cada propiedad (por ejemplo,
-// lopdpac debe seguir siendo booleano) y vuelve al modo de alta.
+// Vacía el formulario conservando el tipo de cada propiedad y vuelve al modo de alta.
 function limpiaFormpac() {
   Object.keys(novoPaciente).forEach((key) => {
     if (typeof novoPaciente[key] === "boolean") {

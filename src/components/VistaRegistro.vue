@@ -161,6 +161,26 @@
         </div>
       </div>
 
+      <div class="consentimiento-privacidad">
+        <label for="aceptar-privacidad">
+          <input
+            id="aceptar-privacidad"
+            v-model="aceptaPrivacidad"
+            type="checkbox"
+            required
+          >
+          Aceptar la
+          <RouterLink
+            class="acceso-enlace"
+            to="/politica-privacidad"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Política de Privacidad y Confidencialidad
+          </RouterLink>
+        </label>
+      </div>
+
       <div class="citas-acciones-formulario">
         <!-- El boton se desactiva solo mientras se envia la peticion; el formulario
              valida los datos e informa del motivo cuando algo no es correcto. -->
@@ -218,6 +238,7 @@ const dni = ref("")
 const correo = ref("")
 const contrasinal = ref("")
 const contrasinalRepetida = ref("")
+const aceptaPrivacidad = ref(false)
 const amosarContrasinal = ref(false)
 const amosarRepetida = ref(false)
 // Mensajes de resultado: uno para el exito y otro para el error.
@@ -272,7 +293,8 @@ const formularioValido = computed(
     validarDniNie(dni.value) &&
     validarMail(correo.value) &&
     contrasinal.value.length >= 6 &&
-    contrasinal.value === contrasinalRepetida.value
+    contrasinal.value === contrasinalRepetida.value &&
+    aceptaPrivacidad.value
 )
 
 // Envia el alta al servidor y muestra el resultado. El servidor comprueba los
@@ -292,7 +314,8 @@ async function rexistrarse() {
     const resposta = await registroUsuario(
       dni.value.trim().toUpperCase(),
       correo.value.trim().toLowerCase(),
-      contrasinal.value
+      contrasinal.value,
+      aceptaPrivacidad.value
     )
 
     mensaxe.value = resposta?.mensaje || "Cuenta creada correctamente."
@@ -328,6 +351,10 @@ function motivoInvalido() {
     return "Las contraseñas no coinciden."
   }
 
+  if (!aceptaPrivacidad.value) {
+    return "Debes aceptar la Política de Privacidad y Confidencialidad."
+  }
+
   return ""
 }
 </script>
@@ -359,6 +386,20 @@ function motivoInvalido() {
 .acceso-formulario {
   margin-inline: auto;
   max-width: 32rem;
+}
+
+.consentimiento-privacidad {
+  display: flex;
+  justify-content: center;
+  text-align: center;
+}
+
+.consentimiento-privacidad label {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
 }
 
 /* Mensajes de validacion de cada campo. */
