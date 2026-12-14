@@ -82,7 +82,6 @@
         v-if="citaSeleccionada"
         class="paciente-modal-fondo"
         role="presentation"
-        @keydown.esc.window="citaSeleccionada = null"
         @click.self="citaSeleccionada = null"
       >
         <section
@@ -579,6 +578,7 @@ const formularioValido = computed(() =>
 
 // Al abrir la pantalla basta con que haya un paciente, un doctor o el listado completo.
 onMounted(async () => {
+  window.addEventListener("keydown", manejarEscapeModal)
   temporizadorCitas = setInterval(() => {
     ahora.value = Date.now()
   }, 60_000)
@@ -588,7 +588,16 @@ onMounted(async () => {
   }
 })
 
-onBeforeUnmount(() => clearInterval(temporizadorCitas))
+onBeforeUnmount(() => {
+  window.removeEventListener("keydown", manejarEscapeModal)
+  clearInterval(temporizadorCitas)
+})
+
+function manejarEscapeModal(event) {
+  if (event.key === "Escape" && citaSeleccionada.value) {
+    citaSeleccionada.value = null
+  }
+}
 
 // Al cambiar de paciente o de doctor se descarta el formulario y la lista anterior.
 watch(() => [pacienteStore.dnipac, doctorStore.idDoctor], async ([dniPaciente, idDoctor]) => {
