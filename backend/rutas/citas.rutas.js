@@ -6,7 +6,7 @@ import { autenticar, permitirRoles } from "../middleware/autenticacion.js"
 
 // Router independiente: server.js lo monta bajo /api/citas.
 const router = express.Router()
-router.use(autenticar, permitirRoles("admin", "doctor"))
+router.use(autenticar)
 
 // Lista blanca de propiedades que se aceptan al crear o editar una cita.
 const camposCita = [
@@ -83,15 +83,27 @@ router.get("/", async (req, res) => {
     try {
         // Los filtros simultaneos se combinan con AND para devolver la interseccion.
         const filtros = {}
-        if (req.query.pacienteDNI) {
+        if (req.usuario.rol === "paciente") {
+            if (!req.usuario.dniusu) {
+                return res.status(403).json({ mensaje: "La cuenta no tiene un DNI de paciente asociado" })
+            }
+            filtros.pacienteDNI = String(req.usuario.dniusu).trim().toUpperCase()
+        } else if (["admin", "doctor"].includes(req.usuario.rol)) {
+            if (req.query.pacienteDNI) {
             filtros.pacienteDNI = String(req.query.pacienteDNI).trim().toUpperCase()
-        }
-        if (req.query.doctorId) {
-            filtros.doctorId = req.query.doctorId
+            }
+            if (req.query.doctorId) {
+                filtros.doctorId = req.query.doctorId
+            }
+        } else {
+            return res.status(403).json({ mensaje: "No tienes permisos para consultar citas" })
         }
 
         // lean() devuelve objetos simples y ordena de la cita mas reciente a la mas antigua.
-        const citas = await Cita.find(filtros).sort({ fecha: -1, hora: -1 }).lean()
+        const citas = await Cita.find(filtros)
+            .populate("doctorId", "nomedoc apeldoc espedoc")
+            .sort({ fecha: -1, hora: -1 })
+            .lean()
         res.json(citas)
     } catch (error) {
         if (error.name === "CastError") {
@@ -104,7 +116,7 @@ router.get("/", async (req, res) => {
 })
 
 // POST /api/citas: valida las relaciones y guarda una cita nueva.
-router.post("/", async (req, res) => {
+router.post("/", permitirRoles("admin", "doctor"), async (req, res) => {
     try {
         // Normaliza los campos antes de validar referencias o crear el documento.
         const datos = datosPermitidos(req.body)
@@ -129,7 +141,7 @@ router.post("/", async (req, res) => {
 })
 
 // PUT /api/citas/:id: actualiza los campos permitidos de una cita existente.
-router.put("/:id", async (req, res) => {
+router.put("/:id", permitirRoles("admin", "doctor"), async (req, res) => {
     try {
         // Conserva solamente las propiedades de cita admitidas por la lista blanca.
         const datos = datosPermitidos(req.body)
@@ -163,7 +175,7 @@ router.put("/:id", async (req, res) => {
 })
 
 // DELETE /api/citas/:id: elimina una cita usando el identificador de MongoDB.
-router.delete("/:id", async (req, res) => {
+router.delete("/:id", permitirRoles("admin", "doctor"), async (req, res) => {
     try {
         // El resultado permite responder 404 cuando el identificador no existia.
         const cita = await Cita.findByIdAndDelete(req.params.id)

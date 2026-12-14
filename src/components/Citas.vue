@@ -1,6 +1,117 @@
 <template>
   <!-- Gestiona altas, ediciones, consultas y eliminaciones de citas medicas. -->
   <section class="xestion-citas">
+    <template v-if="authStore.esPaciente">
+      <div class="paciente-citas-cabecera">
+        <div>
+          <p class="paciente-citas-eyebrow">Área personal</p>
+          <h4>Mis citas</h4>
+        </div>
+        <button
+          class="citas-boton-informe citas-boton-actualizar"
+          type="button"
+          title="Actualizar citas"
+          aria-label="Actualizar citas"
+          :disabled="cargando"
+          @click="cargarDatos"
+        >
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 7v5h-5M4 17v-5h5M5.6 9a7 7 0 0 1 11.6-2L20 12M4 12l2.8 5a7 7 0 0 0 11.6-2" />
+          </svg>
+        </button>
+      </div>
+
+      <section
+        v-if="perfilPaciente"
+        class="paciente-ficha"
+        aria-labelledby="paciente-ficha-titulo"
+      >
+        <div class="paciente-ficha-identidad">
+          <span class="paciente-ficha-iniciales" aria-hidden="true">{{ inicialesPaciente }}</span>
+          <div>
+            <p class="paciente-citas-eyebrow">Datos del paciente</p>
+            <h5 id="paciente-ficha-titulo">{{ perfilPaciente.nomepac }} {{ perfilPaciente.apelpac }}</h5>
+            <p>{{ perfilPaciente.dnipac }}</p>
+          </div>
+        </div>
+        <dl class="paciente-ficha-datos">
+          <div><dt>Fecha de nacimiento</dt><dd>{{ perfilPaciente.nacipac || "No indicada" }}</dd></div>
+          <div><dt>Teléfono</dt><dd>{{ perfilPaciente.movilpac || "No indicado" }}</dd></div>
+          <div><dt>Correo</dt><dd>{{ perfilPaciente.mailpac || "No indicado" }}</dd></div>
+          <div><dt>Dirección</dt><dd>{{ perfilPaciente.dirpac || "No indicada" }}</dd></div>
+          <div><dt>Municipio</dt><dd>{{ perfilPaciente.munipac || "No indicado" }}</dd></div>
+          <div><dt>Provincia</dt><dd>{{ perfilPaciente.propac || "No indicada" }}</dd></div>
+        </dl>
+      </section>
+
+      <p v-if="cargando" class="citas-mensaje-lista">Cargando tus citas...</p>
+      <p v-else-if="errorPaciente" class="citas-aviso">{{ errorPaciente }}</p>
+      <section v-else class="paciente-citas-listado" aria-labelledby="paciente-citas-titulo">
+        <p v-if="!citas.length" class="citas-mensaje-lista">No tienes citas registradas.</p>
+        <section
+          v-for="grupo in gruposCitasPaciente"
+          :key="grupo.clave"
+          class="paciente-citas-grupo"
+          :class="`paciente-citas-grupo-${grupo.clave}`"
+          :aria-label="grupo.titulo"
+        >
+          <h6 class="paciente-citas-grupo-titulo">{{ grupo.titulo }} <span>{{ grupo.citas.length }}</span></h6>
+          <button
+            v-for="item in grupo.citas"
+            :key="item._id"
+            class="paciente-cita-resumen"
+            :class="{ 'paciente-cita-resumen-pasada': grupo.clave === 'anteriores' }"
+            type="button"
+            @click="citaSeleccionada = item"
+          >
+            <span class="paciente-cita-fecha">
+              <strong>{{ formatearFecha(item.fecha) }}</strong>
+              <span>{{ item.hora }}</span>
+            </span>
+            <span class="paciente-cita-texto">
+              <strong>{{ nombreDoctor(item.doctorId) }}</strong>
+              <span>{{ item.motivo }}</span>
+            </span>
+            <span class="paciente-cita-estado" :data-estado="item.estado">{{ etiquetaEstado(item.estado) }}</span>
+            <span class="paciente-cita-abrir">Ver detalles</span>
+          </button>
+        </section>
+      </section>
+
+      <div
+        v-if="citaSeleccionada"
+        class="paciente-modal-fondo"
+        role="presentation"
+        @keydown.esc.window="citaSeleccionada = null"
+        @click.self="citaSeleccionada = null"
+      >
+        <section
+          class="paciente-modal"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="paciente-modal-titulo"
+        >
+          <header class="paciente-modal-cabecera">
+            <div>
+              <p class="paciente-citas-eyebrow">Detalle de la cita</p>
+              <h5 id="paciente-modal-titulo">{{ formatearFecha(citaSeleccionada.fecha) }} · {{ citaSeleccionada.hora }}</h5>
+            </div>
+            <button class="paciente-modal-cerrar" type="button" aria-label="Cerrar detalles" autofocus @click="citaSeleccionada = null">×</button>
+          </header>
+          <dl class="paciente-modal-datos">
+            <div><dt>Doctor</dt><dd>{{ nombreDoctor(citaSeleccionada.doctorId) }}</dd></div>
+            <div><dt>Especialidad</dt><dd>{{ especialidadDoctor(citaSeleccionada.doctorId) }}</dd></div>
+            <div><dt>Estado</dt><dd>{{ etiquetaEstado(citaSeleccionada.estado) }}</dd></div>
+            <div><dt>Precio</dt><dd>{{ formatearPrecio(citaSeleccionada.tarifa) }}</dd></div>
+            <div class="paciente-modal-ancho"><dt>Motivo</dt><dd>{{ citaSeleccionada.motivo || "No indicado" }}</dd></div>
+            <div class="paciente-modal-ancho"><dt>Diagnóstico</dt><dd>{{ citaSeleccionada.diagnostico || "Pendiente de registrar" }}</dd></div>
+            <div class="paciente-modal-ancho"><dt>Tratamiento</dt><dd>{{ citaSeleccionada.tratamento || "Pendiente de registrar" }}</dd></div>
+          </dl>
+        </section>
+      </div>
+    </template>
+
+    <template v-else>
     <h4>🗓️ Xestión de citas</h4>
 
     <!-- Sin selección no hay nada que consultar, salvo que se pidan todas las citas. -->
@@ -360,15 +471,17 @@
     >
       No hay citas cargadas.
     </p>
+    </template>
   </section>
 </template>
 
 <script setup>
 // Estado reactivo, valores calculados y carga inicial de la pantalla.
-import { computed, onMounted, reactive, ref, watch } from "vue"
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue"
 // Acceso al store de pacientes para poder filtrar citas por paciente.
 import { usepacienteStore } from "../store/pacienteStore.js";
 import { useDoctorStore } from "../store/doctorStore.js";
+import { useAuthStore } from "../store/authStore.js";
 // Operaciones de escritura/lectura de citas y catalogos relacionados.
 import { deleteCita, getCitas, saveCita, updateCita } from "../api/citas.js"
 import { getDoctores } from "../api/doctores.js"
@@ -383,6 +496,7 @@ import {
 // Acceso al store de pacientes para poder filtrar citas por paciente.
 const pacienteStore = usepacienteStore()
 const doctorStore = useDoctorStore()
+const authStore = useAuthStore()
 
 // Fabrica valores iniciales para reutilizar el mismo formulario en altas y ediciones.
 const citaVacia = () => ({
@@ -402,6 +516,9 @@ const citaVacia = () => ({
 const citas = ref([])
 const pacientes = ref([])
 const doctores = ref([])
+const perfilPaciente = ref(null)
+const citaSeleccionada = ref(null)
+const errorPaciente = ref("")
 const cita = reactive(citaVacia())
 // Indicadores de modo y peticiones para evitar acciones duplicadas y mostrar carga.
 const editando = ref(false)
@@ -409,6 +526,31 @@ const cargando = ref(false)
 const guardando = ref(false)
 // Al activarse se piden todas las citas en lugar de las del paciente o doctor elegidos.
 const listarTodas = ref(false)
+const ahora = ref(Date.now())
+let temporizadorCitas
+const inicialesPaciente = computed(() =>
+  [perfilPaciente.value?.nomepac, perfilPaciente.value?.apelpac]
+    .filter(Boolean)
+    .map((nombre) => nombre.charAt(0).toUpperCase())
+    .join("")
+)
+const gruposCitasPaciente = computed(() => {
+  const proximas = []
+  const anteriores = []
+
+  for (const item of citas.value) {
+    const instanteCita = new Date(`${item.fecha}T${item.hora || "00:00"}:00`).getTime()
+    ;(instanteCita >= ahora.value ? proximas : anteriores).push(item)
+  }
+
+  const porFechaAscendente = (a, b) =>
+    `${a.fecha}T${a.hora}`.localeCompare(`${b.fecha}T${b.hora}`)
+
+  return [
+    { clave: "proximas", titulo: "Próximas", citas: proximas.sort(porFechaAscendente) },
+    { clave: "anteriores", titulo: "Anteriores", citas: anteriores.sort(porFechaAscendente).reverse() }
+  ].filter((grupo) => grupo.citas.length)
+})
 
 // Referencias que se guardaran: en un alta las del store, en una edicion las de la propia cita.
 const pacienteCita = computed(() =>
@@ -437,10 +579,16 @@ const formularioValido = computed(() =>
 
 // Al abrir la pantalla basta con que haya un paciente, un doctor o el listado completo.
 onMounted(async () => {
-  if (pacienteStore.dnipac || doctorStore.idDoctor || listarTodas.value) {
+  temporizadorCitas = setInterval(() => {
+    ahora.value = Date.now()
+  }, 60_000)
+
+  if (authStore.esPaciente || pacienteStore.dnipac || doctorStore.idDoctor || listarTodas.value) {
     await cargarDatos()
   }
 })
+
+onBeforeUnmount(() => clearInterval(temporizadorCitas))
 
 // Al cambiar de paciente o de doctor se descarta el formulario y la lista anterior.
 watch(() => [pacienteStore.dnipac, doctorStore.idDoctor], async ([dniPaciente, idDoctor]) => {
@@ -461,6 +609,24 @@ watch(listarTodas, async () => {
 
 // Refresca citas y catalogos, filtrando por cada seleccion que exista en Pinia.
 async function cargarDatos() {
+  if (authStore.esPaciente) {
+    cargando.value = true
+    errorPaciente.value = ""
+    try {
+      const [perfil, listaCitas] = await Promise.all([
+        getPacienteByDni(authStore.dniusu),
+        getCitas()
+      ])
+      perfilPaciente.value = perfil
+      citas.value = listaCitas
+    } catch (error) {
+      errorPaciente.value = mensajeError(error, "No se pudieron cargar tus datos y citas.")
+    } finally {
+      cargando.value = false
+    }
+    return
+  }
+
   const dniPaciente = pacienteStore.dnipac
   const idDoctor = doctorStore.idDoctor
   const todas = listarTodas.value
@@ -721,6 +887,9 @@ function normalizarDNI(dni) {
 
 // Resuelve el identificador de doctor a su nombre para mostrarlo en la tabla.
 function nombreDoctor(doctorId) {
+  if (doctorId && typeof doctorId === "object" && doctorId.nomedoc) {
+    return `${doctorId.nomedoc} ${doctorId.apeldoc ?? ""}`.trim()
+  }
   // id normaliza la referencia para poder compararla con el listado de doctores.
   const id = idRelacionado(doctorId)
   // doctor es el registro local que se mostrara en la fila de la cita.
@@ -732,6 +901,9 @@ function nombreDoctor(doctorId) {
 
 // Especialidad del doctor de la cita, buscando en el catalogo ya cargado.
 function especialidadDoctor(doctorId) {
+  if (doctorId && typeof doctorId === "object" && doctorId.espedoc) {
+    return doctorId.espedoc
+  }
   const id = idRelacionado(doctorId)
   const doctor = doctores.value.find((item) => item._id === id)
   return doctor?.espedoc || "Especialidad no disponible"
@@ -776,3 +948,272 @@ function mensajeError(error, porDefecto) {
   return error.response?.data?.mensaje || error.response?.data?.message || porDefecto
 }
 </script>
+
+<style scoped>
+.paciente-citas-cabecera,
+.paciente-modal-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.paciente-citas-cabecera h4 {
+  margin: 0;
+  color: #173f4f;
+  font-size: 1.5rem;
+}
+
+.paciente-citas-eyebrow {
+  margin: 0 0 0.3rem;
+  color: #567080;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.paciente-ficha {
+  margin: 1.5rem 0 2rem;
+  overflow: hidden;
+  border: 1px solid #d7e2e8;
+  border-radius: 0.5rem;
+  background: linear-gradient(115deg, #f2f7fa, #fff 70%);
+}
+
+.paciente-ficha-identidad {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.25rem 1.5rem;
+  border-bottom: 1px solid #dce7ed;
+}
+
+.paciente-ficha-iniciales {
+  display: grid;
+  width: 3.5rem;
+  aspect-ratio: 1;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 50%;
+  background: #d9e9f1;
+  color: #1b4965;
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.paciente-ficha-identidad h5,
+.paciente-modal h5,
+.paciente-citas-listado h5 {
+  margin: 0;
+  color: #173f4f;
+  font-size: 1.1rem;
+}
+
+.paciente-ficha-identidad > div > p:last-child {
+  margin: 0.25rem 0 0;
+  color: #587078;
+}
+
+.paciente-ficha-datos,
+.paciente-modal-datos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem 1.5rem;
+  margin: 0;
+  padding: 1.25rem 1.5rem;
+}
+
+.paciente-ficha-datos div,
+.paciente-modal-datos div {
+  min-width: 0;
+}
+
+.paciente-ficha-datos dt,
+.paciente-modal-datos dt {
+  margin-bottom: 0.25rem;
+  color: #62757a;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.paciente-ficha-datos dd,
+.paciente-modal-datos dd {
+  overflow-wrap: anywhere;
+  margin: 0;
+  color: #263d43;
+}
+
+.paciente-citas-listado h5 {
+  margin-bottom: 0.75rem;
+}
+
+.paciente-citas-grupo + .paciente-citas-grupo {
+  margin-top: 1.5rem;
+}
+
+.paciente-citas-grupo-titulo {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin: 0;
+  padding: 0.55rem 0;
+  border-bottom: 2px solid #d7e2e8;
+  color: #1b4965;
+  font-size: 0.95rem;
+}
+
+.paciente-citas-grupo-titulo span {
+  color: #62757a;
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.paciente-citas-grupo-anteriores .paciente-citas-grupo-titulo {
+  color: #62757a;
+}
+
+.paciente-cita-resumen {
+  display: grid;
+  width: 100%;
+  grid-template-columns: minmax(8rem, 0.8fr) minmax(12rem, 2fr) auto auto;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem;
+  border: 0;
+  border-top: 1px solid #dce5eb;
+  background: #fff;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.paciente-cita-resumen:last-of-type {
+  border-bottom: 1px solid #dce5eb;
+}
+
+.paciente-cita-resumen:hover,
+.paciente-cita-resumen:focus-visible {
+  background: #f2f7fa;
+}
+
+.paciente-cita-resumen-pasada {
+  background: #f8fafb;
+  color: #596c75;
+}
+
+.paciente-cita-resumen-pasada:hover,
+.paciente-cita-resumen-pasada:focus-visible {
+  background: #f0f4f6;
+}
+
+.paciente-cita-fecha,
+.paciente-cita-texto {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.paciente-cita-texto span {
+  overflow: hidden;
+  color: #62757a;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.paciente-cita-estado {
+  border-radius: 999px;
+  background: #eaf1f5;
+  padding: 0.35rem 0.65rem;
+  color: #31566b;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.paciente-cita-estado[data-estado="cancelada"] {
+  background: #f8e9e6;
+  color: #8c3d32;
+}
+
+.paciente-cita-abrir {
+  color: #1b4965;
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.paciente-modal-fondo {
+  position: fixed;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgb(18 38 43 / 55%);
+  inset: 0;
+}
+
+.paciente-modal {
+  width: min(100%, 38rem);
+  max-height: min(90vh, 48rem);
+  overflow-y: auto;
+  border-radius: 0.5rem;
+  background: #fff;
+  box-shadow: 0 1rem 3rem rgb(0 0 0 / 22%);
+}
+
+.paciente-modal-cabecera {
+  padding: 1.25rem 1.5rem;
+  border-bottom: 1px solid #dce3e0;
+}
+
+.paciente-modal-cerrar {
+  width: 2.5rem;
+  aspect-ratio: 1;
+  border: 1px solid #d7e2e8;
+  border-radius: 0.35rem;
+  background: #fff;
+  color: #263d43;
+  cursor: pointer;
+  font-size: 1.5rem;
+}
+
+.paciente-modal-ancho {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 700px) {
+  .paciente-ficha-datos,
+  .paciente-modal-datos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .paciente-cita-resumen {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.75rem;
+  }
+
+  .paciente-cita-texto {
+    grid-column: 1;
+  }
+
+  .paciente-cita-estado,
+  .paciente-cita-abrir {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .paciente-cita-abrir {
+    grid-row: 2;
+  }
+}
+
+@media (max-width: 440px) {
+  .paciente-ficha-datos,
+  .paciente-modal-datos {
+    grid-template-columns: 1fr;
+  }
+
+  .paciente-modal-ancho {
+    grid-column: auto;
+  }
+}
+</style>

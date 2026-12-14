@@ -195,10 +195,19 @@ router.put("/:dni", autenticar, permitirRoles("admin"), async (req, res) => {
 });
 
 // GET /api/pacientes/:dni: devuelve un paciente o un 404 si no existe.
-router.get("/:dni", autenticar, permitirRoles("admin", "doctor"), async (req, res) => {
+router.get("/:dni", autenticar, async (req, res) => {
     try {
+        const dniSolicitado = String(req.params.dni).trim().toUpperCase()
+        if (req.usuario.rol === "paciente") {
+            if (dniSolicitado !== String(req.usuario.dniusu ?? "").trim().toUpperCase()) {
+                return res.status(403).json({ mensaje: "Solo puedes consultar tus propios datos" })
+            }
+        } else if (!["admin", "doctor"].includes(req.usuario.rol)) {
+            return res.status(403).json({ mensaje: "No tienes permisos para consultar pacientes" })
+        }
+
         // Consulta individual convertida a objeto simple para formar la respuesta JSON.
-        const paciente = await Paciente.findOne({ dnipac: req.params.dni }).lean();
+        const paciente = await Paciente.findOne({ dnipac: dniSolicitado }).lean();
         if (!paciente) {
             return res.status(404).json({ mensaje: "Paciente no encontrado" });
         }

@@ -22,7 +22,7 @@ const routes = [
     { path: '/servicios', name: 'Servicios', component: Servicios },
     { path: '/XestionPacientes', name: 'XestionPacientes', component: XestionPacientes, meta: { requiresAuth: true, roles: ["admin", "doctor"] } },
     { path: '/XestionDoctores', name: 'XestionDoctores', component: XestionDoctores, meta: { requiresAuth: true, roles: ["admin", "doctor"] } },
-    { path: '/citas', name: 'Citas', component: Citas, meta: { requiresAuth: true, roles: ["admin", "doctor"] } },
+    { path: '/citas', name: 'Citas', component: Citas, meta: { requiresAuth: true, roles: ["admin", "doctor", "paciente"] } },
     { path: '/SobreNos', name: 'SobreNos', component: SobreNos },
     { path: '/avisoLegal', name: 'AvisoLegal', component: AvisoLegal},
     { path: '/politica-privacidad', name: 'PoliticaPrivacidad', component: PoliticaPrivacidad },

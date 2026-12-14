@@ -41,7 +41,7 @@
         <li v-if="authStore.estaAutenticado && ['admin', 'doctor'].includes(authStore.rol)">
           <RouterLink class="font-medium text-white no-underline transition-colors hover:text-[#ffe66d] focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#ffe66d] [&.router-link-active]:border-b-[0.2rem] [&.router-link-active]:border-[#ffe66d]" to="/xestionDoctores" @click="pecharMenuMovil">Doctores</RouterLink>
         </li>
-        <li v-if="authStore.estaAutenticado && ['admin', 'doctor'].includes(authStore.rol)">
+        <li v-if="authStore.estaAutenticado && ['admin', 'doctor', 'paciente'].includes(authStore.rol)">
           <RouterLink class="font-medium text-white no-underline transition-colors hover:text-[#ffe66d] focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#ffe66d] [&.router-link-active]:border-b-[0.2rem] [&.router-link-active]:border-[#ffe66d]" to="/citas" @click="pecharMenuMovil">Citas</RouterLink>
         </li>
       </ul>
